@@ -90,7 +90,7 @@ export function arc(cx: number, cy: number, r: number, start: number, extent: nu
   return `M${xy(p(start))}A${r} ${r} 0 0 0 ${xy(p(start + extent))}`
 }
 
-export type PanelKey = 'buttons' | 'sticks' | 'triggers' | 'rumble' | 'gyro' | 'leds' | 'profile'
+export type PanelKey = 'buttons' | 'sticks' | 'triggers' | 'rumble' | 'gyro' | 'leds' | 'macros' | 'profile'
 
 export interface Callout {
   label: string

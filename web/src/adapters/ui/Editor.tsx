@@ -9,13 +9,15 @@ import { gamepadModeName, profileIndex } from '../../domain/values'
 import type { ProfileIndex } from '../../domain/values'
 import { msg, t, tr } from './i18n'
 import { ICONS } from './icons'
+import { Macros } from './Macros'
+import type { MacroIo } from './Macros'
 import type { PanelKey } from './pad-geometry'
 import type { Action, State } from './state'
 
 // nomes marcados com msg() ficam em português aqui e passam por t() na hora de mostrar
 export const PANELS: [PanelKey, string][] = [
   ['buttons', msg('Botões')], ['sticks', msg('Analógicos')], ['triggers', msg('Gatilhos')], ['rumble', msg('Vibração')], ['gyro', msg('Giroscópio')],
-  ['leds', msg('LEDs')], ['profile', msg('Perfil')],
+  ['leds', msg('LEDs')], ['macros', msg('Macros')], ['profile', msg('Perfil')],
 ]
 export const THEME_LABEL: Readonly<Record<number, string>> = { 2: msg('Dinâmico'), 3: msg('Roda'), 4: msg('Personalizado'), 5: msg('Desligado') }
 export const themeLabel = (theme: number | null) => t(THEME_LABEL[theme ?? -1] ?? msg('desconhecido'))
@@ -38,9 +40,10 @@ interface Props {
   panel: PanelKey
   onPanel: (p: PanelKey) => void
   changed: ReadonlySet<string>
+  macroIo: MacroIo
 }
 
-export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
+export function Editor({ state, dispatch, panel, onPanel, changed, macroIo }: Props) {
   const doc = state.doc as ConfigDoc
   const n = state.profile
   const slot = doc.slots[n]
@@ -62,6 +65,7 @@ export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
     rumble: () => <Rumble {...ctx} />,
     gyro: () => <Gyro {...ctx} />,
     leds: () => <Leds {...ctx} theme={state.theme} onTheme={(t) => dispatch({ type: 'theme', theme: t })} />,
+    macros: () => <Macros doc={doc} profile={n} io={macroIo} />,
     profile: () => <Profile {...ctx} state={state} />,
   }
 

@@ -17,6 +17,11 @@ export const CMD_REPORT = 7
 export const CMD_SET_THEME = 0x40
 export const CMD_GET_THEME = 0x41
 export const CMD_INFO = 0x0100
+// passos das macros, na flash fora do registro: 4 KB por macro, 32 bytes por pacote
+export const CMD_MACRO_READ = 0x102
+export const CMD_MACRO_WRITE = 0x103
+export const CMD_MACRO_ERASE = 0x104
+export const MACRO_CHUNK = 32
 // sub-comando do CMD_COMMIT q grava o registro na flash
 export const COMMIT_KEY = 0x123
 // tema de LED ativo, global, não é por perfil

@@ -7,7 +7,7 @@ import { ConfigSession } from '../../application/config-session'
 import type { InputDrain } from '../../application/ports'
 import { DemoTransport, demoRecord } from '../demo'
 import { decode, encode } from '../../domain/record'
-import { CMD_GET_THEME, CMD_WRITE } from '../../domain/packet'
+import { CMD_GET_THEME, CMD_MACRO_READ, CMD_WRITE } from '../../domain/packet'
 import { IDLE } from '../../domain/live-input'
 import type { LiveInput } from '../../domain/live-input'
 
@@ -180,7 +180,7 @@ describe('categorias e desenho', () => {
   it('categorias na mesma ordem do app', async () => {
     await demo()
     const names = within(screen.getByRole('group', { name: 'Categorias' })).getAllByRole('button').map((b) => b.textContent)
-    expect(names).toEqual(['Botões', 'Analógicos', 'Gatilhos', 'Vibração', 'Giroscópio', 'LEDs', 'Perfil'])
+    expect(names).toEqual(['Botões', 'Analógicos', 'Gatilhos', 'Vibração', 'Giroscópio', 'LEDs', 'Macros', 'Perfil'])
   })
 
   it.each([
@@ -764,5 +764,121 @@ describe('anéis de LED e rodapé', () => {
     await user.click(screen.getByRole('button', { name: 'Abrir modo demo' }))
     await screen.findByText('Configuração lida do controle.')
     expect(screen.getByRole('link', { name: 'web.8bitdo.com' })).toBeInTheDocument()
+  })
+})
+
+describe('macros', () => {
+  const card = (n: number) => within(screen.getByRole('group', { name: `Macro ${n}` }))
+  const actions = () => document.querySelector('.macro-actions') as HTMLElement
+
+  // demo com uma macro já gravada no perfil 1 (macro 1, P2, dois passos)
+  async function withMacro() {
+    const t = new DemoTransport()
+    const s = new ConfigSession(t, t, FAST)
+    const snap = await s.connect()
+    await s.writeMacros(snap.record, [{ slot: 0, macro: 0, name: 'Pulo', trigger: 'P2', cycles: 2, interval_ms: 0,
+      steps: [{ ms: 30, buttons: ['A'], ls: [127, 127], rs: [127, 127] }, { ms: 60, buttons: ['B'], ls: [127, 127], rs: [127, 127] }] }])
+    await s.disconnect()
+    return t
+  }
+
+  it('cria uma macro, edita os passos e grava depois de confirmar', async () => {
+    const { t, user } = await demo()
+    await user.click(tile('Macros'))
+    await user.click(await card(2).findByRole('button', { name: 'Criar macro' }))
+    expect(card(2).getByLabelText('Botão de disparo')).toHaveValue('P1')
+    await user.type(card(2).getByLabelText('Nome'), 'Combo')
+    await user.selectOptions(card(2).getByLabelText('Botão de disparo'), 'Start')
+    fireEvent.change(card(2).getByLabelText('Repetições'), { target: { value: '4' } })
+    fireEvent.change(card(2).getByLabelText('Pausa entre repetições (ms)'), { target: { value: '25' } })
+    await user.click(card(2).getByRole('button', { name: 'Adicionar passo' }))
+    fireEvent.change(card(2).getByLabelText('Passo 2: duração (ms)'), { target: { value: '250' } })
+    await user.click(within(card(2).getByRole('group', { name: 'Passo 2: botões' })).getByLabelText('RT'))
+    await user.click(within(card(2).getByRole('group', { name: 'Passo 1: botões' })).getByLabelText('A'))
+    await user.click(within(card(2).getByRole('group', { name: 'Passo 1: botões' })).getByLabelText('X'))
+    expect(screen.getByRole('group', { name: 'Macro 2' })).toHaveAttribute('data-changed')
+    expect(actions()).toHaveTextContent('1 macro mudada')
+    await user.click(within(actions()).getByRole('button', { name: 'Revisar e gravar' }))
+    await user.click(within(actions()).getByRole('button', { name: 'Cancelar' }))
+    await user.click(within(actions()).getByRole('button', { name: 'Revisar e gravar' }))
+    expect(actions()).toHaveTextContent('Gravar direto no controle?')
+    await user.click(within(actions()).getByRole('button', { name: 'Gravar macros' }))
+    expect(await screen.findByText('Gravado na flash e conferido na releitura.')).toBeInTheDocument()
+    await waitFor(() => expect(card(2).getByLabelText('Nome')).toHaveValue('Combo'))
+    expect(actions()).toBeNull()
+    const s = new ConfigSession(t, t, FAST)
+    const macros = await s.readMacros((await s.connect()).record)
+    expect(macros).toEqual([{ slot: 0, macro: 1, name: 'Combo', trigger: 'Start', cycles: 4, interval_ms: 25,
+      steps: [{ ms: 100, buttons: ['X'], ls: [127, 127], rs: [127, 127] }, { ms: 250, buttons: ['RT'], ls: [127, 127], rs: [127, 127] }] }])
+  })
+
+  it('lê a macro q já tá no controle; repetir até apertar, tirar passo, descartar e apagar', async () => {
+    const t = await withMacro()
+    const { user } = await demo(t)
+    await user.click(tile('Macros'))
+    expect(await card(1).findByDisplayValue('Pulo')).toBeInTheDocument()
+    await user.click(card(1).getByRole('switch', { name: 'Repetir até apertar de novo' }))
+    expect(card(1).queryByLabelText('Repetições')).toBeNull()
+    await user.click(card(1).getByRole('button', { name: 'Tirar o passo 2' }))
+    expect(card(1).queryByLabelText('Passo 2: duração (ms)')).toBeNull()
+    await user.click(within(actions()).getByRole('button', { name: 'Descartar' }))
+    expect(card(1).getByLabelText('Passo 2: duração (ms)')).toHaveValue(60)
+    await user.click(card(1).getByRole('switch', { name: 'Repetir até apertar de novo' }))
+    await user.click(card(1).getByRole('switch', { name: 'Repetir até apertar de novo' }))
+    expect(card(1).getByLabelText('Repetições')).toHaveValue(1)
+    await user.click(card(1).getByRole('button', { name: 'Apagar macro' }))
+    expect(card(1).getByRole('button', { name: 'Criar macro' })).toBeInTheDocument()
+    await user.click(within(actions()).getByRole('button', { name: 'Revisar e gravar' }))
+    await user.click(within(actions()).getByRole('button', { name: 'Gravar macros' }))
+    expect(await screen.findByText('Gravado na flash e conferido na releitura.')).toBeInTheDocument()
+    const s = new ConfigSession(t, t, FAST)
+    expect(await s.readMacros((await s.connect()).record)).toEqual([])
+  })
+
+  it('duas macros no mesmo botão e outras mudanças pendentes travam a gravação', async () => {
+    const t = await withMacro()
+    const { user } = await demo(t)
+    await user.selectOptions(screen.getByLabelText('A'), 'B')
+    await user.click(tile('Macros'))
+    await user.click(await card(3).findByRole('button', { name: 'Criar macro' }))
+    expect(card(3).getByLabelText('Botão de disparo')).toHaveValue('P1')
+    await user.selectOptions(card(3).getByLabelText('Botão de disparo'), 'P2')
+    expect(actions()).toHaveTextContent('Perfil 1: duas macros no mesmo botão')
+    expect(actions()).toHaveTextContent('Grave ou descarte as outras mudanças antes')
+    expect(within(actions()).getByRole('button', { name: 'Revisar e gravar' })).toBeDisabled()
+    await user.click(card(4).getByRole('button', { name: 'Criar macro' }))
+    expect(card(4).getByLabelText('Botão de disparo')).toHaveValue('P1')
+    await user.selectOptions(card(3).getByLabelText('Botão de disparo'), 'P4')
+    expect(actions()).toHaveTextContent('2 macros mudadas')
+  })
+
+  it('erro ao ler as macros aparece no painel', async () => {
+    const t = await withMacro()
+    t.silent.add(CMD_MACRO_READ)
+    const { user } = await demo(t)
+    await user.click(tile('Macros'))
+    expect(screen.getByText('Lendo as macros do controle…')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('leitura falhou no offset 0')
+  })
+
+  it('trocar de perfil no meio da leitura descarta o q chegou atrasado', async () => {
+    const t = await withMacro()
+    const { user } = await demo(t)
+    t.drop = 3                       // a leitura demora uns timeouts: dá tempo de trocar de perfil
+    await user.click(tile('Macros'))
+    await user.selectOptions(profileMenu(), '1')
+    await new Promise((r) => setTimeout(r, 120))
+    expect(await screen.findByText('Esse perfil tá vazio no controle.')).toBeInTheDocument()
+    await user.selectOptions(profileMenu(), '0')
+    expect(await card(1).findByDisplayValue('Pulo')).toBeInTheDocument()
+  })
+
+  it('fora do XInput só explica', async () => {
+    const base = demoRecord()
+    const doc = decode(base)
+    doc.gamepad_mode = 0
+    const { user } = await demo(new DemoTransport(encode(doc, base).record))
+    await user.click(tile('Macros'))
+    expect(screen.getByText('As macros por enquanto só funcionam no modo XInput: troque o controle pro XInput.')).toBeInTheDocument()
   })
 })

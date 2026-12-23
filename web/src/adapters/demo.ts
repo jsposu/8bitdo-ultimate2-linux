@@ -3,7 +3,8 @@
 // Implementa os dois ports: canal e dreno. Igual o firmware, fica mudo enquanto ninguém drena o joystick.
 import { decode, defaultSlot, encode } from '../domain/record'
 import {
-  CFG_SIZE, CMD_COMMIT, CMD_GET_THEME, CMD_INFO, CMD_READ, CMD_REPORT, CMD_SET_THEME, CMD_WRITE, REPORT_SIZE, crc16,
+  CFG_SIZE, CMD_COMMIT, CMD_GET_THEME, CMD_INFO, CMD_MACRO_ERASE, CMD_MACRO_READ, CMD_MACRO_WRITE, CMD_READ, CMD_REPORT, CMD_SET_THEME, CMD_WRITE,
+  MACRO_CHUNK, REPORT_SIZE, crc16,
 } from '../domain/packet'
 import type { InputDrain, ReportChannel } from '../application/ports'
 import { IDLE } from '../domain/live-input'
@@ -31,6 +32,8 @@ export class DemoTransport implements ReportChannel, InputDrain {
   corruptCommit = false
   running = false
   log: [cmd: number, sub: number, length: number, offset: number][] = []
+  // flash das macros por gamepad_mode e perfil: quatro áreas de 4 KB, apagadas (0xFF) no começo
+  private macroFlash = new Map<number, Uint8Array>()
   private listeners = new Set<(r: Uint8Array) => void>()
 
   constructor(cfg = demoRecord()) {
@@ -50,6 +53,12 @@ export class DemoTransport implements ReportChannel, InputDrain {
   onInput(cb: (input: LiveInput) => void): () => void {
     cb(IDLE)
     return () => {}
+  }
+
+  macros(mode: number, slot: number): Uint8Array {
+    const key = (mode << 8) | slot
+    if (!this.macroFlash.has(key)) this.macroFlash.set(key, new Uint8Array(4 * 4096).fill(0xff))
+    return this.macroFlash.get(key) as Uint8Array
   }
 
   async open(): Promise<void> {}
@@ -96,6 +105,17 @@ export class DemoTransport implements ReportChannel, InputDrain {
       this.reply(cmd)
     } else if (cmd === CMD_GET_THEME) {
       this.reply(cmd, Uint8Array.of(this.theme))
+    } else if (cmd === CMD_MACRO_READ) {
+      this.reply(cmd, this.macros(sub >> 8, sub & 0xff).slice(off, off + Math.min(length, MACRO_CHUNK)), total, off)
+    } else if (cmd === CMD_MACRO_WRITE) {
+      // flash: gravar só apaga bits, quem volta eles pra 1 é o erase
+      const area = this.macros(sub >> 8, sub & 0xff)
+      pkt.subarray(18, 18 + length).forEach((b, i) => (area[off + i] = (area[off + i] as number) & b))
+      this.reply(cmd, new Uint8Array(), total, off, length)
+    } else if (cmd === CMD_MACRO_ERASE) {
+      // o tamanho vem onde ficam len e CRC (u32)
+      this.macros(sub >> 8, sub & 0xff).fill(0xff, off, off + v.getUint32(6, true))
+      this.reply(cmd)
     }
   }
 

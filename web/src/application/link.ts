@@ -1,6 +1,10 @@
 // Porta do ultimate2/device.py em cima de um ReportChannel: info, tema de LED, leitura e escrita do
 // registro em pedaços de 45 bytes com retry e commit na flash.
-import { CFG_SIZE, CHUNK, CMD_COMMIT, CMD_GET_THEME, CMD_INFO, CMD_READ, CMD_REPORT, CMD_SET_THEME, CMD_WRITE, COMMIT_KEY, buildRequest, parseInfo, parseReply } from '../domain/packet'
+import {
+  CFG_SIZE, CHUNK, CMD_COMMIT, CMD_GET_THEME, CMD_INFO, CMD_MACRO_ERASE, CMD_MACRO_READ, CMD_MACRO_WRITE, CMD_READ, CMD_REPORT, CMD_SET_THEME, CMD_WRITE,
+  COMMIT_KEY, MACRO_CHUNK, buildRequest, parseInfo, parseReply,
+} from '../domain/packet'
+import { MACRO_AREA } from '../domain/macros'
 import type { ControllerInfo, Reply, RequestOpts } from '../domain/packet'
 import type { ReportChannel } from './ports'
 
@@ -31,7 +35,7 @@ export class ControllerLink {
   }
 
   // manda o pedido e espera o report q responde o mesmo cmd; o resto é ignorado, igual o recv()
-  private exchange(cmd: number, req: RequestOpts, timeout = this.opts.timeoutMs): Promise<Uint8Array | null> {
+  private exchange(cmd: number, req: RequestOpts, timeout = this.opts.timeoutMs, raw = buildRequest(cmd, req)): Promise<Uint8Array | null> {
     return new Promise((resolve, reject) => {
       const finish = () => {
         clearTimeout(timer)
@@ -47,7 +51,7 @@ export class ControllerLink {
         finish()
         resolve(null)
       }, timeout)
-      this.t.send(buildRequest(cmd, req)).catch((e: unknown) => {
+      this.t.send(raw).catch((e: unknown) => {
         finish()
         reject(e)
       })
@@ -78,34 +82,35 @@ export class ControllerLink {
     if (!(await this.call(CMD_SET_THEME, { sub: theme }))) throw new NoAnswerError('o controle não confirmou o tema de LED')
   }
 
-  async readConfig(): Promise<Uint8Array> {
-    const buf = new Uint8Array(CFG_SIZE)
+  // `size` bytes a partir de `base`, em pedaços de até `chunk`, com retry por pedaço
+  private async read(cmd: number, size: number, sub = 0, base = 0, chunk = CHUNK): Promise<Uint8Array> {
+    const buf = new Uint8Array(size)
     let got = 0
     let tries = 0
-    while (got < CFG_SIZE) {
-      const r = await this.call(CMD_READ, { total: CFG_SIZE, offset: got, length: Math.min(CHUNK, CFG_SIZE - got) })
+    while (got < size) {
+      const r = await this.call(cmd, { sub, total: size, offset: base + got, length: Math.min(chunk, size - got) })
       if (!r?.length) {
-        if (++tries >= RETRIES) throw new NoAnswerError(`leitura falhou no offset ${got}`)
+        if (++tries >= RETRIES) throw new NoAnswerError(`leitura falhou no offset ${base + got}`)
         continue
       }
       tries = 0
-      buf.set(r.data.subarray(0, CFG_SIZE - got), got)
+      buf.set(r.data.subarray(0, size - got), got)
       got += r.data.length
     }
     return buf
   }
 
-  // Escreve o registro inteiro e manda o commit pra flash.
-  async writeConfig(data: Uint8Array): Promise<void> {
-    if (data.length !== CFG_SIZE) throw new Error(`registro tem q ter ${CFG_SIZE} bytes, veio ${data.length}`)
+  // grava `data` a partir de `base` e manda o commit; os input reports desligam em volta, como o app
+  private async write(data: Uint8Array, total: number, cmd = CMD_WRITE, sub = 0, base = 0, chunk = CHUNK, before?: () => Promise<void>): Promise<void> {
     await this.report(false)
     try {
+      await before?.()
       let off = 0
       let tries = 0
-      while (off < CFG_SIZE) {
-        const r = await this.call(CMD_WRITE, { data: data.subarray(off, off + CHUNK), total: CFG_SIZE, offset: off })
+      while (off < data.length) {
+        const r = await this.call(cmd, { sub, data: data.subarray(off, off + chunk), total, offset: base + off })
         if (!r?.length) {
-          if (++tries >= RETRIES) throw new NoAnswerError(`escrita falhou no offset ${off}`)
+          if (++tries >= RETRIES) throw new NoAnswerError(`escrita falhou no offset ${base + off}`)
           continue
         }
         tries = 0
@@ -118,5 +123,40 @@ export class ControllerLink {
       // o Python só religa no caminho do commit; aqui religa sempre pra não largar o controle sem report
       await this.report(true)
     }
+  }
+
+  readConfig(): Promise<Uint8Array> {
+    return this.read(CMD_READ, CFG_SIZE)
+  }
+
+  // Escreve o registro inteiro e manda o commit pra flash.
+  async writeConfig(data: Uint8Array): Promise<void> {
+    if (data.length !== CFG_SIZE) throw new Error(`registro tem q ter ${CFG_SIZE} bytes, veio ${data.length}`)
+    await this.write(data, CFG_SIZE)
+  }
+
+  // os primeiros `size` bytes dos passos da macro `index` (0-3) do perfil, no gamepad_mode `mode`
+  readMacro(mode: number, slot: number, index: number, size: number): Promise<Uint8Array> {
+    return this.read(CMD_MACRO_READ, size, (mode << 8) | slot, index * MACRO_AREA, MACRO_CHUNK)
+  }
+
+  // como o writeMacro do app: apaga os 4 KB, grava em pedaços de 32 (o último completado com 0xFF, flash apagada) e salva
+  async writeMacro(mode: number, slot: number, index: number, steps: Uint8Array): Promise<void> {
+    if (steps.length > MACRO_AREA) throw new Error(`passos demais: ${steps.length} bytes, cabem ${MACRO_AREA}`)
+    const sub = (mode << 8) | slot
+    const base = index * MACRO_AREA
+    const data = new Uint8Array(Math.ceil(steps.length / MACRO_CHUNK) * MACRO_CHUNK).fill(0xff)
+    data.set(steps)
+    // o tamanho vai onde ficam len e CRC (um u32)
+    const erase = new Uint8Array(64)
+    const v = new DataView(erase.buffer)
+    erase.set([0x81, 0x04])
+    v.setUint16(2, CMD_MACRO_ERASE, true)
+    v.setUint16(4, sub, true)
+    v.setUint32(6, MACRO_AREA, true)
+    v.setUint32(14, base, true)
+    await this.write(data, base + data.length, CMD_MACRO_WRITE, sub, base, MACRO_CHUNK, async () => {
+      if (!(await this.exchange(CMD_MACRO_ERASE, {}, this.opts.commitTimeoutMs, erase))) throw new NoAnswerError('o controle não confirmou o apagamento da macro')
+    })
   }
 }
