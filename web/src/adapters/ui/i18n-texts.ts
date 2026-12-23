@@ -156,6 +156,29 @@ export const UI: Readonly<Record<string, Row>> = {
   // desenho
   'Botões ABXY': ['ABXY buttons', 'Botones ABXY'],
   'Traseiros PL / PR': ['Back PL / PR', 'Traseros PL / PR'],
+  // vibração e giroscópio
+  'Vibração': ['Rumble', 'Vibración'],
+  'Giroscópio': ['Gyro', 'Giroscopio'],
+  'Motores': ['Motors', 'Motores'],
+  'Motor esquerdo': ['Left motor', 'Motor izquierdo'],
+  'Motor direito': ['Right motor', 'Motor derecho'],
+  '0 desliga o motor; 5 é a força toda.': ['0 turns the motor off; 5 is full strength.', '0 apaga el motor; 5 es toda la fuerza.'],
+  'Ativar': ['Turn on', 'Activar'],
+  'LT início': ['LT start', 'LT inicio'],
+  'LT fim': ['LT end', 'LT fin'],
+  'RT início': ['RT start', 'RT inicio'],
+  'RT fim': ['RT end', 'RT fin'],
+  'Giroscópio (6 eixos)': ['Gyro (6 axes)', 'Giroscopio (6 ejes)'],
+  '→ Analógico direito': ['→ Right stick', '→ Stick derecho'],
+  '→ Analógico esquerdo': ['→ Left stick', '→ Stick izquierdo'],
+  'Mexer o controle move o analógico escolhido, como mira por movimento.': ['Moving the controller moves the chosen stick, like motion aiming.', 'Mover el control mueve el stick elegido, como apuntar con movimiento.'],
+  'Ativação': ['Activation', 'Activación'],
+  'Segurar o botão': ['Hold the button', 'Mantener el botón'],
+  'Apertar liga/desliga': ['Press to toggle', 'Presionar enciende/apaga'],
+  'Botão de ativação': ['Activation button', 'Botón de activación'],
+  'Ajustes': ['Settings', 'Ajustes'],
+  'Sensibilidade': ['Sensitivity', 'Sensibilidad'],
+  'Compensação de zona morta': ['Dead zone compensation', 'Compensación de zona muerta'],
 }
 
 // mensagens fixas q chegam do domain/application/adapters via Error.message

@@ -41,6 +41,12 @@ export function changeProblem(path: string, value: unknown): string | null {
   }
   if (/^led_\w+\/(bg_)?color$|^led_single\/colors\/\d+$/.test(field)) return /^#[0-9a-f]{6}$/i.test(value as string) ? null : `${path}: cor tem q ser #rrggbb`
   // mesma faixa do controle deslizante do app desktop
+  const between = (lo: number, hi: number) => Number.isInteger(value) && (value as number) >= lo && (value as number) <= hi
+  if (/^rumble\/(left|right)$/.test(field)) return typeof value === 'number' && value >= 0 && value <= 1 ? null : `${path}: motor vai de 0 a 100%`
+  if (/^xinput_rumble\/(left|right)_start$/.test(field)) return between(1, 91) ? null : `${path}: vai de 1 a 91%`
+  if (/^xinput_rumble\/(left|right)_end$/.test(field)) return between(9, 100) ? null : `${path}: vai de 9 a 100%`
+  if (field === 'sixaxis/sensitivity') return between(1, 10) ? null : `${path}: sensibilidade vai de 1 a 10`
+  if (field === 'sixaxis/dead_compensate') return between(0, 100) ? null : `${path}: vai de 0 a 100%`
   if (field === 'led_hotwheel/speed') return Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 15 ? null : `${path}: velocidade vai de 1 a 15`
   return null
 }

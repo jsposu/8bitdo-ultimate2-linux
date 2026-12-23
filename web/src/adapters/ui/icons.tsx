@@ -18,6 +18,8 @@ export const ICONS = {
       }).join('')} />
     </Icon>
   ),
+  rumble: <Icon><rect x={-5} y={-11} width={10} height={22} rx={3} /><path d="M-10 -6v12M10 -6v12M-14 -3v6M14 -3v6" /></Icon>,
+  gyro: <Icon><circle r={4} /><ellipse rx={13} ry={5} /><ellipse rx={5} ry={13} /></Icon>,
   profile: <Icon><circle cy={-8} r={5} /><path d="M-11 10A11 11 0 0 1 11 10" /></Icon>,
   theme: <Icon box="0 0 24 24"><circle cx={12} cy={12} r={8.5} /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" /></Icon>,
   download: <Icon box="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></Icon>,
