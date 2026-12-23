@@ -1,11 +1,11 @@
-"""u2ctl in Brazilian Portuguese: its English messages translated when shown."""
+"""u2ctl in Brazilian Portuguese and Spanish: its English messages translated when shown."""
 import argparse
 import os
 import re
 
 import pytest
 
-from ultimate2 import cli, discovery, mensagens
+from ultimate2 import cli, discovery, mensagens, mensagens_es
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "ultimate2")
 
@@ -40,9 +40,37 @@ def test_exact_patterns_and_unknown(pt):
     assert t("controller  firmware 2.04, battery 50%, colorway 3") == "controle    firmware 2.04, bateria 50%, cor 3"
 
 
+def test_spanish_follows_the_system_language(monkeypatch):
+    monkeypatch.setattr(mensagens, "LANG", None)
+    monkeypatch.setenv("LANGUAGE", "es_MX:es")
+    assert mensagens.tr("restored") == "restaurado" and mensagens.tr("(nothing)") == "(nada)"
+
+
+def test_spanish_exact_patterns_and_unknown(monkeypatch):
+    monkeypatch.setattr(mensagens, "LANG", "es")
+    t = mensagens.tr
+    assert t("battery     91% (discharging)") == "batería     91% (descargando)"
+    assert t("8BitDo Ultimate wireless: 80% (charging)") == "8BitDo Ultimate wireless: 80% (cargando)"
+    assert t("8BitDo: 5% (odd state)") == "8BitDo: 5% (odd state)"
+    assert t("saved 1652 bytes to /x.bin") == "1652 bytes guardados en /x.bin"
+    assert t("no answer from controller") == "el control no respondió"
+    assert t("something new") == "something new"
+
+
+def test_spanish_has_the_same_texts_and_slots_as_portuguese():
+    assert set(mensagens_es.EXACT) == set(mensagens.EXACT)
+    assert set(mensagens_es.STATUS) == set(mensagens.STATUS)
+    assert len(mensagens_es.TEXTS) == len(mensagens.PATTERNS)
+    slots = lambda text: sorted(re.findall(r"\{\d(?::status)?\}", text))
+    for (_rx, pt), es in zip(mensagens.PATTERNS, mensagens_es.TEXTS):
+        assert slots(pt) == slots(es), es
+    for en, es in mensagens_es.EXACT.items():
+        assert en.count("%") == es.count("%"), es
+
+
 def test_every_exact_text_is_still_used():
     code = "".join(open(os.path.join(d, f)).read() for d, _s, fs in os.walk(SRC) for f in fs if f.endswith(".py")
-                   and f != "mensagens.py")
+                   and f not in ("mensagens.py", "mensagens_es.py"))
     code = re.sub(r'"\s*\n\s*(?:f?)"', "", code)                # join implicitly concatenated literals
     stale = [k for k in mensagens.EXACT if k not in code and not k.startswith(("%", "usage", "positional", "options",
              "show this", "the following", "invalid choice", "unrecognized"))]

@@ -49,6 +49,7 @@ class App(Pages, MacroPage, ControllerView, Editor, DeviceSync, PadInput, tk.Tk)
         super().__init__()
         lang = load_settings().get("lang")
         i18n.LANG = lang if lang in i18n.LANGS else i18n.system_lang()
+        self.ui_theme = theme.apply(load_settings().get("theme", theme.DEFAULT_UI_THEME))
         self.restart = False
         self.model = models.ULTIMATE2    # replaced by the controller actually read, see set_model
         self.title("8BitDo Ultimate 2 — Linux")
@@ -102,6 +103,14 @@ class App(Pages, MacroPage, ControllerView, Editor, DeviceSync, PadInput, tk.Tk)
         save_settings({**load_settings(), "lang": lang})
         self.restart = True
         self.after_idle(self.destroy)           # let the chip traces of this change finish first
+
+    def set_ui_theme(self, name):
+        """Save the chosen interface theme (dark / light) and restart the window so it is rebuilt in its colours."""
+        if name == self.ui_theme:
+            return
+        save_settings({**load_settings(), "theme": name})
+        self.restart = True
+        self.after_idle(self.destroy)
 
     def set_skin_pref(self, pref):
         """Drawing colour chosen on the Profile page: a skin, or "auto" to follow the controller's edition."""
@@ -235,30 +244,30 @@ class App(Pages, MacroPage, ControllerView, Editor, DeviceSync, PadInput, tk.Tk)
         for b in reversed(self.slot_btns):
             b.pack(side="right", padx=2)
 
-        self.banner, banner_in = panel(self, s, fill="#2b2618", pady=10)
-        self.banner_text = tk.Label(banner_in, bg="#2b2618", fg=WARN, font=theme.font(9), anchor="w", justify="left",
+        self.banner, banner_in = panel(self, s, fill=theme.WARN_BG, pady=10)
+        self.banner_text = tk.Label(banner_in, bg=theme.WARN_BG, fg=WARN, font=theme.font(9), anchor="w", justify="left",
                                     wraplength=int(760 * s))
         self.banner_text.pack(side="left", fill="x", expand=True)
         self.banner_btn = self.button(banner_in, _("Editar o perfil ativo"), lambda: self.select_slot(self.active_slot))
         # Ultimate 2.4G on Bluetooth only: no config channel; shows the copy kept from the last cable read
-        self.btinfo, btinfo_in = panel(self, s, fill="#2b2618", pady=10)
-        self.btinfo_text = tk.Label(btinfo_in, bg="#2b2618", fg=WARN, font=theme.font(9), anchor="w", justify="left",
+        self.btinfo, btinfo_in = panel(self, s, fill=theme.WARN_BG, pady=10)
+        self.btinfo_text = tk.Label(btinfo_in, bg=theme.WARN_BG, fg=WARN, font=theme.font(9), anchor="w", justify="left",
                                     wraplength=int(900 * s))
         self.btinfo_text.pack(side="left", fill="x", expand=True)
         # Ultimate 2.4G: editing the X configuration (receiver) while the pad plays on Bluetooth (D configuration)
-        self.conflict, conflict_in = panel(self, s, fill="#3a1d1d", pady=10)
+        self.conflict, conflict_in = panel(self, s, fill=theme.DANGER_BG, pady=10)
         tk.Label(conflict_in, text=_("Atenção: o controle está conectado pelo Bluetooth, mas você está editando a "
                                      "configuração do modo X (receptor). O Bluetooth usa a configuração do modo D, então "
                                      "estas mudanças NÃO valem nele. Para editar o que vale no Bluetooth, desconecte o "
                                      "receptor e ligue o cabo USB com a chave em D."),
-                 bg="#3a1d1d", fg=DANGER, font=theme.font(9, "bold"), anchor="w", justify="left",
+                 bg=theme.DANGER_BG, fg=DANGER, font=theme.font(9, "bold"), anchor="w", justify="left",
                   wraplength=int(900 * s)).pack(side="left", fill="x", expand=True)
-        self.dinput_info, dinput_in = panel(self, s, fill="#2b2618", pady=10)
+        self.dinput_info, dinput_in = panel(self, s, fill=theme.WARN_BG, pady=10)
         reconnect = _("Para editar as configurações, volte ao XInput: desligue o controle e ligue-o só com Home, sem "
                       "segurar A, B, X ou Y. Ou conecte o cabo USB.")
         tk.Label(dinput_in, text=_("O modo DInput sem fio permite testar os botões e analógicos, mas não permite ler "
                                    "nem gravar a configuração.") + " " + reconnect,
-                 bg="#2b2618", fg=WARN, font=theme.font(9), anchor="w", justify="left",
+                 bg=theme.WARN_BG, fg=WARN, font=theme.font(9), anchor="w", justify="left",
                  wraplength=int(900 * s)).pack(side="left", fill="x", expand=True)
 
         foot = tk.Frame(self, bg=BG)
@@ -274,6 +283,10 @@ class App(Pages, MacroPage, ControllerView, Editor, DeviceSync, PadInput, tk.Tk)
         self.lang_pick = tk.StringVar(value=i18n.LANG)                 # language selector, left of Backup
         Select(foot, self.lang_pick, list(i18n.LANGS.items()), s).pack(side="right", padx=int(4 * s))
         self.lang_pick.trace_add("write", lambda *_a: self.set_lang(self.lang_pick.get()))
+        self.theme_pick = tk.StringVar(value=self.ui_theme)            # interface theme, left of the language
+        Select(foot, self.theme_pick, [(k, _(v)) for k, v in theme.UI_THEMES.items()], s).pack(side="right",
+                                                                                              padx=int(4 * s))
+        self.theme_pick.trace_add("write", lambda *_a: self.set_ui_theme(self.theme_pick.get()))
         self.status = tk.Label(foot, text="", bg=BG, fg=MUTED, anchor="w", font=theme.font(9))
         self.status.pack(side="left", fill="x", expand=True)
 
