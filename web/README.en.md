@@ -9,8 +9,8 @@ writes everything to the controller's flash, checking it with a read-back.
 ## Why
 
 *8BitDo Ultimate Software* only exists for Windows and macOS. To use the controller on Linux I reverse-engineered the
-protocol and wrote [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux) (the `u2ctl` CLI
-and the `u2gui` interface, in Python). This project is the same thing in the browser: nothing to install besides the
+protocol and wrote [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux) (the `u2ctl` CLI,
+in Python). This project is the configurator with a screen, in the browser: nothing to install besides the
 udev rule, and the protocol is a faithful port of the Python code.
 
 Not affiliated with 8BitDo. The protocol was reverse-engineered for interoperability.
@@ -189,8 +189,9 @@ included), the app's new-profile defaults, info (firmware, beta, PID), LED theme
 commit, read-back verification, `.bin` backup.
 
 Editable on screen: profiles (create with the app defaults, rename), the 22 buttons, stick dead zone and range,
-trigger ranges, the 8 options (invert axes, swap sticks/triggers/d-pad, trigger rumble), LED theme and the dynamic
-theme colours.
+trigger ranges, the 8 options (invert axes, swap sticks/triggers/d-pad), rumble strength, trigger rumble and its range,
+gyro (six-axis), LED theme with the dynamic, hotwheel and 24 custom LED colours, and macros (XInput mode only; the steps
+live in flash outside the record and are written and checked like `u2ctl apply-macros` does).
 
 The screen follows the desktop app's layout: the same controller drawing (ported from `geometry.py` to SVG) with
 clickable callouts that jump to the field, one tile per category (Buttons, Sticks, Triggers, LEDs, Profile), profile
@@ -198,11 +199,11 @@ tabs on top and a bar with the number of staged changes. Light and dark themes, 
 With staged changes the browser asks before closing or reloading the tab, and everything works from the keyboard (Tab
 shows focus, there is a skip-to-content link and the review keeps focus inside the dialog).
 
-Not ported (bytes are preserved, there is just no screen): macro editor, gyro (six-axis), rumble strength, trigger
-rumble range, hotwheel colours and the 24 custom LEDs, changing `gamepad_mode`. Also left out: edition/colourway query
-(`81 05`), status of the controller behind the dongle (battery), active profile polling, backup restore (use
-`u2ctl restore`), partial writes (`changed_span`; this writes the whole record like `u2ctl apply`)
-and an English UI.
+Not ported (bytes are preserved, there is just no screen): changing `gamepad_mode`, button combos. Also left out:
+edition/colourway query (`81 05`), status of the controller behind the dongle (battery), active profile polling, backup
+restore (use `u2ctl restore`), partial writes (`changed_span`; this writes the whole record like `u2ctl apply`) and the
+other controllers: the Ultimate Bluetooth and Ultimate 2.4G only enter config mode after a rumble "knock" sent through
+`xpad` or usbfs, which a browser cannot send (use `u2ctl`).
 
 ## Known limits
 

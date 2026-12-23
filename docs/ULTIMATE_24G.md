@@ -51,7 +51,7 @@ back (`device.SWITCHED`).
 `2dc8:3106` is not only this pad: other 8BitDo XInput pads and receivers (Ultimate C 2.4G, the Ultimate Bluetooth's
 receiver, Pro 2 Wired) use it too, with product strings that vary by firmware. A `3106` that does not come back as
 `3012`/`3013` after the sequence is remembered (`device.NOT_24G`) and never switched again until it re-enumerates, so
-`u2gui`'s retries do not keep taking it from `xpad` and rumbling it.
+retries do not keep taking it from `xpad` and rumbling it.
 
 ## Protocol in config mode
 
@@ -114,8 +114,7 @@ Over Bluetooth there is no config channel, but that descriptor has the HID Batte
 it does not answer the Ultimate 2's `81 04 21 01 00 00 06`, so the battery is only known over Bluetooth.
 
 Bluetooth uses the D record. When the pad is on Bluetooth while the X record is being edited through the receiver,
-`u2ctl info` and `u2gui` warn that the changes do not apply there. With only Bluetooth, `u2gui` shows read-only the
-copy of the D record it kept from the last cable read (`$XDG_DATA_HOME/ultimate2/ultimate24g-d.bin`). A profile
+`u2ctl info` warns that the changes do not apply there. A profile
 switch over Bluetooth sends no event, so the active profile is not shown there.
 
 ## Live input
@@ -123,4 +122,4 @@ switch over Bluetooth sends no event, so the active profile is not shown there.
 In config mode the pad keeps sending gamepad reports through a generic HID gamepad, so `/dev/input/jsN` works,
 with its own numbering (checked on a cable on D, `3012`): 16 buttons — A 0, B 1, X 3, Y 4, LB 6, RB 7, LT 8, RT 9, Select 10,
 Start 11, Home 12, L3 13, R3 14 (Star and the paddles send nothing of their own) — and 8 axes: LX 0, LY 1, RX 2,
-RY 3, RT 4, LT 5, d-pad hat 6/7. `u2gui` maps them onto `xpad`'s numbers (`live_input.JS_MAPS`).
+RY 3, RT 4, LT 5, d-pad hat 6/7.

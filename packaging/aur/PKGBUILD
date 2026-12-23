@@ -1,30 +1,33 @@
-# Maintainer: Miguel Sanz <123277580+MiguelSanzBr@users.noreply.github.com>
+# Builds u2ctl (the command line) from this fork's main branch. The configurator with a screen is the web version:
+# https://jsposu.github.io/8bitdo-ultimate2-linux/ (nothing to install).
 pkgname=8bitdo-ultimate2
-_tag=0.1.0-beta.9
-pkgver=0.1.0beta9
+pkgver=0.1.0b9
 pkgrel=1
-pkgdesc="Open-source Linux configurator for the 8BitDo Ultimate 2 Wireless controller (CLI + GUI)"
+pkgdesc="Command-line configurator for the 8BitDo Ultimate 2 Wireless (and Ultimate Bluetooth, Ultimate 2.4G) on Linux"
 arch=('any')
-url="https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux"
+url="https://github.com/jsposu/8bitdo-ultimate2-linux"
 license=('GPL-3.0-or-later')
-depends=('python' 'tk' 'hicolor-icon-theme')   # tk: the GUI (tkinter)
-makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
+depends=('python')
+makedepends=('git' 'python-build' 'python-installer' 'python-setuptools' 'python-wheel')
 install=8bitdo-ultimate2.install
-source=("$pkgname-$_tag.tar.gz::$url/archive/refs/tags/v$_tag.tar.gz")
-sha256sums=('b512e00866e545b6c9479f71f6c8ff9b6b971b492fdbcdfa9f9e5c1334b49826')
+source=("$pkgname::git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$pkgname"
+  printf '%s.r%s.%s' "$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
 
 build() {
-  cd "8bitdo-ultimate2-linux-$_tag"
+  cd "$pkgname"
   python -m build --wheel --no-isolation
 }
 
 package() {
-  cd "8bitdo-ultimate2-linux-$_tag"
+  cd "$pkgname"
   python -m installer --destdir="$pkgdir" dist/*.whl
   install -Dm644 udev/70-8bitdo-u2.rules -t "$pkgdir/usr/lib/udev/rules.d/"
   install -Dm644 packaging/ultimate2-keepalive.service -t "$pkgdir/usr/lib/systemd/user/"   # Ultimate 2.4G on X: opt-in
-  install -Dm644 packaging/u2gui.desktop -t "$pkgdir/usr/share/applications/"
-  install -Dm644 packaging/ultimate2.svg -t "$pkgdir/usr/share/icons/hicolor/scalable/apps/"
   install -Dm644 README.md CHANGELOG.md -t "$pkgdir/usr/share/doc/$pkgname/"
   install -Dm644 LICENSE LICENSE-MIT-upstream -t "$pkgdir/usr/share/licenses/$pkgname/"
 }
