@@ -14,7 +14,8 @@ import type { Action, State } from './state'
 
 // nomes marcados com msg() ficam em português aqui e passam por t() na hora de mostrar
 export const PANELS: [PanelKey, string][] = [
-  ['buttons', msg('Botões')], ['sticks', msg('Analógicos')], ['triggers', msg('Gatilhos')], ['leds', msg('LEDs')], ['profile', msg('Perfil')],
+  ['buttons', msg('Botões')], ['sticks', msg('Analógicos')], ['triggers', msg('Gatilhos')], ['rumble', msg('Vibração')], ['gyro', msg('Giroscópio')],
+  ['leds', msg('LEDs')], ['profile', msg('Perfil')],
 ]
 export const THEME_LABEL: Readonly<Record<number, string>> = { 2: msg('Dinâmico'), 3: msg('Roda'), 4: msg('Personalizado'), 5: msg('Desligado') }
 export const themeLabel = (theme: number | null) => t(THEME_LABEL[theme ?? -1] ?? msg('desconhecido'))
@@ -58,6 +59,8 @@ export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
     buttons: () => <Buttons {...ctx} />,
     sticks: () => <Ranges {...ctx} sec="sticks" />,
     triggers: () => <Ranges {...ctx} sec="triggers" />,
+    rumble: () => <Rumble {...ctx} />,
+    gyro: () => <Gyro {...ctx} />,
     leds: () => <Leds {...ctx} theme={state.theme} onTheme={(t) => dispatch({ type: 'theme', theme: t })} />,
     profile: () => <Profile {...ctx} state={state} />,
   }
@@ -167,7 +170,7 @@ type Sec = 'sticks' | 'triggers'
 const SIDES: [Side, string, string][] = [['left', 'L', msg('Analógico esquerdo')], ['right', 'R', msg('Analógico direito')]]
 const RANGES: Record<Sec, { max: number; unit: string; start: string; end: string; both: [string, string][] }> = {
   sticks: { max: 128, unit: 'S', start: msg('zona morta'), end: msg('alcance'), both: [['swap_sticks', msg('Trocar analógicos')], ['swap_LS_dpad', msg('Trocar LS com d-pad')]] },
-  triggers: { max: 255, unit: 'T', start: msg('início'), end: msg('fim'), both: [['swap_triggers', msg('Trocar gatilhos')], ['trigger_rumble', msg('Vibração nos gatilhos')]] },
+  triggers: { max: 255, unit: 'T', start: msg('início'), end: msg('fim'), both: [['swap_triggers', msg('Trocar gatilhos')]] },
 }
 
 // analógicos e gatilhos têm a mesma forma: início/fim por lado, mais as features dos dois
@@ -207,6 +210,94 @@ function Ranges({ sec, ...ctx }: Ctx & { sec: Sec }) {
         <Features {...ctx} list={both} />
         <UnknownFeatures {...ctx} />
       </div>
+    </div>
+  )
+}
+
+// motores em passos de 20% (o float do registro, 0 a 1), igual o app; flash apagada vale 100%
+const MOTORS: [Side, string][] = [['left', msg('Motor esquerdo')], ['right', msg('Motor direito')]]
+// vibração nos gatilhos (XInput): mesmas faixas do app, início 1-91% e fim 9-100%
+const TRIGGER_RUMBLE: [string, string, number, number][] = [
+  ['left_start', msg('LT início'), 1, 91], ['left_end', msg('LT fim'), 9, 100], ['right_start', msg('RT início'), 1, 91], ['right_end', msg('RT fim'), 9, 100],
+]
+
+function Rumble(ctx: Ctx) {
+  const { slot, edit, dirty } = ctx
+  return (
+    <div className="cards">
+      <div className="card">
+        <h3>{t('Motores')}</h3>
+        {MOTORS.map(([side, label]) => (
+          <Slider key={side} id={`rumble-${side}`} label={`${t(label)} (×20%)`} max={5} value={Math.round((slot.rumble[side] ?? 1) * 5)}
+            changed={dirty(`rumble/${side}`)} onChange={(v) => edit((s) => void (s.rumble[side] = v / 5))} />
+        ))}
+        <p className="hint">{t('0 desliga o motor; 5 é a força toda.')}</p>
+      </div>
+      <div className="card">
+        <h3>{t('Vibração nos gatilhos')}</h3>
+        <Features {...ctx} list={[['trigger_rumble', msg('Ativar')]]} />
+        {TRIGGER_RUMBLE.map(([k, label, min, max]) => {
+          const key = k as 'left_start'
+          return (
+            <Slider key={k} id={`xr-${k}`} label={`${t(label)} (%)`} min={min} max={max} value={slot.xinput_rumble[key]}
+              changed={dirty(`xinput_rumble/${k}`)} onChange={(v) => edit((s) => void (s.xinput_rumble[key] = v))} />
+          )
+        })}
+        <UnknownFeatures {...ctx} />
+      </div>
+    </div>
+  )
+}
+
+// botões q ligam o giroscópio: mesmos códigos da tabela de funções
+export const GYRO_KEYS: Readonly<Record<string, number>> = { LT: 0x4000, RT: 0x8000, LB: 0x400, RB: 0x800, L3: 0x2, R3: 0x4 }
+const GYRO_TYPES: [number, string][] = [[0, msg('Desligado')], [1, msg('→ Analógico direito')], [2, msg('→ Analógico esquerdo')]]
+const GYRO_MODES: [number, string][] = [[1, msg('Segurar o botão')], [2, msg('Apertar liga/desliga')]]
+const hex8 = (n: number) => `0x${n.toString(16).padStart(8, '0')}`
+
+function Radios({ name, options, value, onChange }: { name: string; options: [string | number, string][]; value: string | number; onChange: (v: string | number) => void }) {
+  return (
+    <div className="segmented">
+      {options.map(([v, label]) => (
+        <label key={v}>
+          <input type="radio" name={name} checked={value === v} onChange={() => onChange(v)} />
+          <span translate={typeof v === 'string' ? 'no' : undefined}>{label}</span>
+        </label>
+      ))}
+    </div>
+  )
+}
+
+function Gyro({ slot, edit, dirty }: Ctx) {
+  const g = slot.sixaxis
+  const type = g.flag === 'enabled' && (g.mapping_type === 1 || g.mapping_type === 2) ? g.mapping_type : 0
+  const key = Object.entries(GYRO_KEYS).find(([, c]) => hex8(c) === g.keys_map)?.[0] ?? 'RT'
+  return (
+    <div className="cards">
+      <fieldset className="card" {...mark(dirty('sixaxis/mapping_type') || dirty('sixaxis/flag'))}>
+        <legend>{t('Giroscópio (6 eixos)')}</legend>
+        <Radios name="gyro-type" options={GYRO_TYPES.map(([v, l]) => [v, t(l)])} value={type}
+          // ligar grava também o botão e o modo q a tela mostra (flash apagada tem 0xff ali), igual o app
+          onChange={(v) => edit((s) => void Object.assign(s.sixaxis, {
+            flag: v ? 'enabled' : 'disabled', mapping_type: v, keys_map: hex8(GYRO_KEYS[key] as number), trigger_mode: g.trigger_mode === 2 ? 2 : 1,
+          }))} />
+        <p className="hint">{t('Mexer o controle move o analógico escolhido, como mira por movimento.')}</p>
+      </fieldset>
+      <fieldset className="card" disabled={!type} {...mark(dirty('sixaxis/trigger_mode') || dirty('sixaxis/keys_map'))}>
+        <legend>{t('Ativação')}</legend>
+        <Radios name="gyro-mode" options={GYRO_MODES.map(([v, l]) => [v, t(l)])} value={g.trigger_mode === 2 ? 2 : 1}
+          onChange={(v) => edit((s) => void (s.sixaxis.trigger_mode = v as number))} />
+        <p className="hint">{t('Botão de ativação')}</p>
+        <Radios name="gyro-key" options={Object.keys(GYRO_KEYS).map((k) => [k, k])} value={key}
+          onChange={(v) => edit((s) => void (s.sixaxis.keys_map = hex8(GYRO_KEYS[v as string] as number)))} />
+      </fieldset>
+      <fieldset className="card wide" disabled={!type}>
+        <legend>{t('Ajustes')}</legend>
+        <Slider id="gyro-sensitivity" label={t('Sensibilidade')} min={1} max={10} value={Math.min(Math.max(g.sensitivity, 1), 10)}
+          changed={dirty('sixaxis/sensitivity')} onChange={(v) => edit((s) => void (s.sixaxis.sensitivity = v))} />
+        <Slider id="gyro-dead" label={`${t('Compensação de zona morta')} (%)`} max={100} value={Math.min(g.dead_compensate, 100)}
+          changed={dirty('sixaxis/dead_compensate')} onChange={(v) => edit((s) => void (s.sixaxis.dead_compensate = v))} />
+      </fieldset>
     </div>
   )
 }

@@ -5,7 +5,7 @@ import { App } from './App'
 import type { Wiring } from './wiring'
 import { ConfigSession } from '../../application/config-session'
 import type { InputDrain } from '../../application/ports'
-import { DemoTransport } from '../demo'
+import { DemoTransport, demoRecord } from '../demo'
 import { decode, encode } from '../../domain/record'
 import { CMD_GET_THEME, CMD_WRITE } from '../../domain/packet'
 import { IDLE } from '../../domain/live-input'
@@ -177,10 +177,10 @@ describe('categorias e desenho', () => {
     expect(tile('Botões')).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('só mostra categoria q a versão web edita (sem giroscópio nem macro)', async () => {
+  it('categorias na mesma ordem do app', async () => {
     await demo()
     const names = within(screen.getByRole('group', { name: 'Categorias' })).getAllByRole('button').map((b) => b.textContent)
-    expect(names).toEqual(['Botões', 'Analógicos', 'Gatilhos', 'LEDs', 'Perfil'])
+    expect(names).toEqual(['Botões', 'Analógicos', 'Gatilhos', 'Vibração', 'Giroscópio', 'LEDs', 'Perfil'])
   })
 
   it.each([
@@ -366,6 +366,77 @@ describe('analógicos, gatilhos e LED', () => {
     await user.click(screen.getByRole('button', { name: 'Todos os LEDs: #30d158' }))
     expect(screen.getByLabelText('Analógico esquerdo · LED 1')).toHaveValue('#30d158')
     expect(screen.getByLabelText('Analógico direito · LED 3')).toHaveValue('#30d158')
+  })
+
+  it('vibração: motores em passos de 20% e vibração nos gatilhos entram na revisão', async () => {
+    const { user } = await demo()
+    await user.click(tile('Vibração'))
+    expect(screen.getByRole('slider', { name: 'Motor esquerdo (×20%)' })).toHaveValue('5')
+    fireEvent.change(screen.getByRole('slider', { name: 'Motor esquerdo (×20%)' }), { target: { value: '2' } })
+    await user.click(screen.getByRole('switch', { name: 'Ativar' }))
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'RT fim (%) (valor)' }), { target: { value: '80' } })
+    await user.click(screen.getByRole('button', { name: 'Revisar e gravar' }))
+    expect(changes()).toContain('Perfil 1 · rumble/left 1 → 0.4')
+    expect(changes()).toContain('Perfil 1 · xinput_rumble/right_end 100 → 80')
+    expect(changes().some((c) => c.startsWith('Perfil 1 · special/features'))).toBe(true)
+  })
+
+  it('motor com a flash apagada (NaN) aparece com força toda', async () => {
+    const base = demoRecord()
+    const doc = decode(base)
+    doc.slots[0].rumble.left = null
+    const { user } = await demo(new DemoTransport(encode(doc, base).record))
+    await user.click(tile('Vibração'))
+    expect(screen.getByRole('slider', { name: 'Motor esquerdo (×20%)' })).toHaveValue('5')
+  })
+
+  it('vibração fora da faixa trava a gravação', async () => {
+    const { user } = await demo()
+    await user.click(tile('Vibração'))
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'LT início (%) (valor)' }), { target: { value: '95' } })
+    expect(bar()).toHaveTextContent('slots/0/xinput_rumble/left_start: vai de 1 a 91%')
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'LT início (%) (valor)' }), { target: { value: '1' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Motor direito (×20%) (valor)' }), { target: { value: '7' } })
+    expect(bar()).toHaveTextContent('slots/0/rumble/right: motor vai de 0 a 100%')
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Motor direito (×20%) (valor)' }), { target: { value: '5' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'LT fim (%) (valor)' }), { target: { value: '3' } })
+    expect(bar()).toHaveTextContent('slots/0/xinput_rumble/left_end: vai de 9 a 100%')
+  })
+
+  it('giroscópio: desligado trava os ajustes; ligar no analógico direito com LB e segurar', async () => {
+    const { user } = await demo()
+    await user.click(tile('Giroscópio'))
+    expect(screen.getByLabelText('Desligado')).toBeChecked()
+    expect(screen.getByRole('group', { name: 'Ajustes' })).toBeDisabled()
+    await user.click(screen.getByLabelText('→ Analógico direito'))
+    expect(screen.getByRole('group', { name: 'Ajustes' })).toBeEnabled()
+    expect(screen.getByLabelText('RT')).toBeChecked()
+    await user.click(screen.getByLabelText('LB'))
+    await user.click(screen.getByLabelText('Apertar liga/desliga'))
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Sensibilidade (valor)' }), { target: { value: '7' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Compensação de zona morta (%) (valor)' }), { target: { value: '25' } })
+    await user.click(screen.getByRole('button', { name: 'Revisar e gravar' }))
+    expect(changes()).toContain('Perfil 1 · sixaxis/flag disabled → enabled')
+    // a flash apagada do demo tem 0xff no tipo, no botão e no modo
+    expect(changes()).toContain('Perfil 1 · sixaxis/mapping_type 255 → 1')
+    expect(changes()).toContain('Perfil 1 · sixaxis/keys_map 0xffffffff → 0x00000400')
+    expect(changes()).toContain('Perfil 1 · sixaxis/trigger_mode 255 → 2')
+    expect(changes()).toContain('Perfil 1 · sixaxis/sensitivity 10 → 7')
+    expect(changes()).toContain('Perfil 1 · sixaxis/dead_compensate 40 → 25')
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await user.click(screen.getByLabelText('Desligado'))
+    expect(screen.getByLabelText('Desligado')).toBeChecked()
+  })
+
+  it('giroscópio: sensibilidade e zona morta fora da faixa travam a gravação', async () => {
+    const { user } = await demo()
+    await user.click(tile('Giroscópio'))
+    await user.click(screen.getByLabelText('→ Analógico esquerdo'))
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Sensibilidade (valor)' }), { target: { value: '0' } })
+    expect(bar()).toHaveTextContent('slots/0/sixaxis/sensitivity: sensibilidade vai de 1 a 10')
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Sensibilidade (valor)' }), { target: { value: '3' } })
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Compensação de zona morta (%) (valor)' }), { target: { value: '140' } })
+    expect(bar()).toHaveTextContent('slots/0/sixaxis/dead_compensate: vai de 0 a 100%')
   })
 
   it('velocidade da roda fora de 1 a 15 trava a gravação', async () => {
