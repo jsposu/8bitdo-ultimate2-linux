@@ -15,6 +15,7 @@ from .catalog import DISPLAY_FOR, SECTIONS, sections
 from .controller import ControllerView
 from .editor import Editor
 from .i18n import _
+from .live3d import Live3D
 from .live_input import PadInput
 from .macro_page import MacroPage
 from .pages import Pages
@@ -42,7 +43,7 @@ def save_settings(data):
         pass                       # only a convenience (the interface language)
 
 
-class App(Pages, MacroPage, ControllerView, Editor, DeviceSync, PadInput, tk.Tk):
+class App(Pages, MacroPage, ControllerView, Live3D, Editor, DeviceSync, PadInput, tk.Tk):
     """Main window. ``self.v`` holds one Tk variable per editable setting of the selected slot."""
 
     def __init__(self):
@@ -86,9 +87,15 @@ class App(Pages, MacroPage, ControllerView, Editor, DeviceSync, PadInput, tk.Tk)
         self.conn = None         # connection badge state of the last successful read
         self.readonly = False    # Ultimate 2.4G on Bluetooth: showing the copy kept from the last cable read
         self.preview_only = False  # DInput had no config channel; keep editing blocked until a config read succeeds
+        self.views = {}                      # page -> its 2D drawing, 3D view and 2D/3D switch (see Live3D)
+        self.view_pref = load_settings().get("view", "2d")
+        self.view_mode = "2d"
+        self.view_var = tk.StringVar(value=self.view_pref)
         self._style()
         self._vars()
         self._build()
+        self.view_var.trace_add("write", lambda *_a: self.choose_view(self.view_var.get()))
+        self.set_view(self.view_pref)
         w, h = int(1100 * self.s), int(800 * self.s)
         self.geometry(f"{min(w, int(self.winfo_screenwidth() * .95))}x{min(h, int(self.winfo_screenheight() * .9))}")
         self.after(200, self.read_device)
@@ -103,6 +110,10 @@ class App(Pages, MacroPage, ControllerView, Editor, DeviceSync, PadInput, tk.Tk)
         save_settings({**load_settings(), "lang": lang})
         self.restart = True
         self.after_idle(self.destroy)           # let the chip traces of this change finish first
+
+    def remember(self, **values):
+        """Store settings of the interface (language, theme, skin, view…) for the next start."""
+        save_settings({**load_settings(), **values})
 
     def set_ui_theme(self, name):
         """Save the chosen interface theme (dark / light) and restart the window so it is rebuilt in its colours."""
@@ -156,6 +167,7 @@ class App(Pages, MacroPage, ControllerView, Editor, DeviceSync, PadInput, tk.Tk)
         if self.sel_btn not in self.buttons:
             self.sel_btn = "A"
         self.apply_skin(self.skin)
+        self.refresh_view_switches()
 
     def destroy(self):
         self._closing = True

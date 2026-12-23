@@ -88,9 +88,9 @@ class Pages:
         self.home_title.pack(pady=(int(14 * s), 0))
         self.home_sub = tk.Label(page, text="", bg=BG, fg=MUTED, font=theme.font(10))
         self.home_sub.pack(pady=(int(2 * s), int(6 * s)))
-        self.home_canvas = tk.Canvas(page, width=int((WIDTH + 2 * HOME_OFFSET) * s), height=int(HEIGHT * s), bg=BG,
-                                     highlightthickness=0)
-        self.home_canvas.pack()
+        self.home_canvas = self.view_holder(page, "home", lambda holder: tk.Canvas(
+            holder, width=int((WIDTH + 2 * HOME_OFFSET) * s), height=int(HEIGHT * s), bg=BG, highlightthickness=0))
+        self.view_switch(self.views["home"]["holder"], "home", relx=0, rely=1, anchor="sw")
         self.home_items = self.draw_controller(self.home_canvas, "home", ox=HOME_OFFSET)
         self.macro_live = tk.Label(page, bg=BG, fg=ACCENT, font=theme.font(10, "bold"))   # "▶ Macro 1 · …" while one plays
         self.macro_live.pack()
@@ -228,8 +228,10 @@ class Pages:
         s = self.s
         left = tk.Frame(p, bg=BG)
         left.pack(side="left", fill="y", padx=(0, int(16 * s)))
-        cv = tk.Canvas(left, width=int(WIDTH * s), height=int(HEIGHT * s), bg=BG, highlightthickness=0)
-        cv.pack(pady=int(10 * s))
+        cv = self.view_holder(left, "leds", lambda holder: tk.Canvas(holder, width=int(WIDTH * s), height=int(HEIGHT * s),
+                                                                     bg=BG, highlightthickness=0))
+        self.views["leds"]["holder"].pack_configure(pady=int(10 * s))
+        self.view_switch(self.views["leds"]["holder"], "leds")
         self.draw_controller(cv, "leds")
         tk.Label(left, text=_("Prévia ao vivo dos anéis de LED.\nClique num LED do desenho para pintar só ele."),
                  bg=BG, fg=MUTED, font=theme.font(9), justify="left").pack(anchor="w")

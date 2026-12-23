@@ -11,6 +11,7 @@ command-line tool (`u2ctl`).
 - 3 custom profiles, backup and restore
 - English, Spanish and Brazilian Portuguese interface
 - Dark and light themes
+- 3D view of the controller you can turn, with the LEDs and the buttons you press shown live (app and web)
 
 Also works with the 1st-gen Ultimate Bluetooth and the Ultimate 2.4G.
 
@@ -33,7 +34,8 @@ u2ctl backup orig.bin  # back up your configuration first
 u2ctl --help           # every command
 ```
 
-Language and theme are in the footer of the window and on the **Profile** page.
+Language and theme are in the footer of the window and on the **Profile** page. The **2D / 3D** switch sits next to
+the controller on the home and LEDs pages: drag the 3D controller to turn it, double-click to reset.
 
 ## Web version
 
@@ -51,6 +53,7 @@ herramienta de línea de comandos (`u2ctl`).
 - 3 perfiles personalizados, copia de seguridad y restauración
 - Interfaz en español, inglés y portugués de Brasil
 - Temas oscuro y claro
+- Vista 3D del control que puedes girar, con los LEDs y los botones que pulsas en vivo (app y web)
 
 También funciona con el Ultimate Bluetooth de 1.ª generación y el Ultimate 2.4G.
 
@@ -73,7 +76,9 @@ u2ctl backup orig.bin  # primero haz una copia de tu configuración
 u2ctl --help           # todos los comandos
 ```
 
-El idioma y el tema están en la parte de abajo de la ventana y en la página **Perfil**.
+El idioma y el tema están en la parte de abajo de la ventana y en la página **Perfil**. El selector **2D / 3D**
+está junto al control en las páginas de inicio y de LEDs: arrastra el control 3D para girarlo y haz doble clic para
+volver a la vista inicial.
 
 ## Versión web
 
