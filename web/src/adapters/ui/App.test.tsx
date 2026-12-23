@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from './App'
@@ -36,6 +36,7 @@ async function demo(t = new DemoTransport()) {
 const status = () => screen.getByRole('status')
 const wrote = (t: DemoTransport) => t.log.some(([c]) => c === CMD_WRITE)
 const tile = (name: string) => screen.getByRole('button', { name })
+const profileMenu = () => screen.getByRole('combobox', { name: 'Perfil editado' })
 const bar = () => screen.queryByRole('region', { name: 'Alterações pendentes' })
 const changes = () => within(screen.getByRole('dialog')).getAllByRole('listitem').map((li) => (li.textContent as string).replace(/\s+/g, ' ').trim())
 
@@ -100,13 +101,13 @@ describe('tela inicial', () => {
 describe('tema claro e escuro', () => {
   it('a cor da barra do navegador (theme-color) acompanha o botão', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
-    document.head.innerHTML = '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f4f8"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141416">'
+    document.head.innerHTML = '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#dfdedc"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">'
     const metas = () => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.getAttribute('content'))
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Mudar tema' }))
-    expect(metas()).toEqual(['#141416', '#141416'])
+    expect(metas()).toEqual(['#000000', '#000000'])
     await user.click(screen.getByRole('button', { name: 'Mudar tema' }))
-    expect(metas()).toEqual(['#f5f4f8', '#f5f4f8'])
+    expect(metas()).toEqual(['#dfdedc', '#dfdedc'])
     document.head.innerHTML = ''
   })
 
@@ -196,7 +197,7 @@ describe('categorias e desenho', () => {
 
   it('legenda num perfil vazio só abre o painel', async () => {
     const { user } = await demo()
-    await user.click(screen.getByRole('button', { name: 'Perfil 2' }))
+    await user.selectOptions(profileMenu(), 'Perfil 2')
     await user.click(screen.getByRole('button', { name: 'LT' }))
     expect(within(screen.getByRole('region', { name: 'Gatilhos' })).getByText(/perfil tá vazio/)).toBeInTheDocument()
   })
@@ -270,18 +271,20 @@ describe('remapear e gravar', () => {
 })
 
 describe('perfis', () => {
-  it('abas no topo, ponto no perfil ativo do controle', async () => {
+  it('menu no topo, à esquerda do tema e com o perfil ativo do controle marcado', async () => {
     await demo()
-    const tabs = within(screen.getByRole('group', { name: 'Perfis' }))
-    expect(tabs.getByRole('button', { name: 'Perfil 1' })).toHaveAttribute('aria-pressed', 'true')
-    expect(tabs.getByRole('button', { name: 'Perfil 1' }).querySelector('.dot')).not.toBeNull()
-    expect(tabs.getByRole('button', { name: 'Perfil 2' }).querySelector('.dot')).toBeNull()
+    expect(profileMenu()).toHaveValue('0')
+    expect(within(profileMenu()).getAllByRole('option').map((o) => o.textContent)).toEqual(['Perfil 1 (ativo)', 'Perfil 2', 'Perfil 3'])
+    // ordem na barra: marca, perfil, tema, idioma (o idioma na ponta direita)
+    const bar = [...(document.querySelector('.topbar') as Element).children].map((el) => el.className)
+    expect(bar).toEqual(['brand', 'profile-pick', 'icon-btn theme-toggle', 'lang-pick'])
+    expect(document.querySelector('.logo')).toBeNull()
   })
 
   it('perfil vazio: cria com os padrões do app e renomeia', async () => {
     const { user } = await demo()
-    await user.click(screen.getByRole('button', { name: 'Perfil 2' }))
-    expect(screen.getByRole('button', { name: 'Perfil 2' })).toHaveAttribute('aria-pressed', 'true')
+    await user.selectOptions(profileMenu(), 'Perfil 2')
+    expect(profileMenu()).toHaveValue('1')
     expect(screen.queryByLabelText('A')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Criar com os padrões do app' }))
     expect(screen.getByLabelText('A')).toBeInTheDocument()
@@ -340,6 +343,37 @@ describe('analógicos, gatilhos e LED', () => {
     expect(screen.getByText(/0xffffffff/)).toBeInTheDocument()
     await user.click(tile('Gatilhos'))
     expect(screen.queryByRole('switch')).toBeNull()
+  })
+
+  it('roda e personalizado: cores, velocidade e LED por LED entram na revisão; o tema em uso fica marcado', async () => {
+    const { user } = await demo()
+    await user.click(tile('LEDs'))
+    expect(screen.getByRole('heading', { name: /Dinâmico.*em uso/ }).closest('.card')).toHaveClass('active')
+    await user.click(screen.getByLabelText('Roda'))
+    expect(screen.getByRole('heading', { name: /Roda.*em uso/ }).closest('.card')).toHaveClass('active')
+    fireEvent.input(screen.getByLabelText('Cor da roda'), { target: { value: '#00acac' } })
+    await user.click(screen.getByRole('button', { name: 'Fundo da roda: #ffffff' }))
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Velocidade da roda (valor)' }), { target: { value: '12' } })
+    fireEvent.input(screen.getByLabelText('Analógico direito · LED 3'), { target: { value: '#ff0000' } })
+    expect(screen.getByLabelText('Analógico direito · LED 3')).toHaveAttribute('data-changed')
+    await user.click(screen.getByRole('button', { name: 'Revisar e gravar' }))
+    expect(changes()).toContain('Perfil 1 · led_hotwheel/color #cc6200 → #00acac')
+    expect(changes()).toContain('Perfil 1 · led_hotwheel/bg_color #cc0000 → #ffffff')
+    expect(changes()).toContain('Perfil 1 · led_hotwheel/speed 7 → 12')
+    expect(changes()).toContain('Perfil 1 · led_single/colors/14 #7e3200 → #ff0000')
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    // todos de uma vez
+    await user.click(screen.getByRole('button', { name: 'Todos os LEDs: #30d158' }))
+    expect(screen.getByLabelText('Analógico esquerdo · LED 1')).toHaveValue('#30d158')
+    expect(screen.getByLabelText('Analógico direito · LED 3')).toHaveValue('#30d158')
+  })
+
+  it('velocidade da roda fora de 1 a 15 trava a gravação', async () => {
+    const { user } = await demo()
+    await user.click(tile('LEDs'))
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Velocidade da roda (valor)' }), { target: { value: '40' } })
+    expect(bar()).toHaveTextContent('slots/0/led_hotwheel/speed: velocidade vai de 1 a 15')
+    expect(screen.getByRole('button', { name: 'Revisar e gravar' })).toBeDisabled()
   })
 
   it('tema e cor dynamic entram na revisão e são aplicados', async () => {
@@ -483,9 +517,23 @@ describe('botões acendendo ao vivo', () => {
     expect(lit('L3')).toBe(true)
   })
 
-  it('traseiros, L4/R4 e o botão estrela não acendem: o Gamepad API não entrega eles', () => {
-    setup()
-    for (const name of ['PL', 'PR', 'L4', 'R4', 'Star']) expect(part(name)).toBeNull()
+  it('demo: L4/R4, os traseiros e a estrela também acendem com o ponteiro', async () => {
+    await demo()
+    for (const name of ['PL', 'PR', 'L4', 'R4', 'Star']) {
+      fireEvent.pointerDown(part(name))
+      expect(lit(name)).toBe(true)
+      fireEvent.pointerUp(part(name))
+      expect(lit(name)).toBe(false)
+    }
+    expect(screen.queryByText(/não acendem com o controle de verdade/)).toBeNull()
+  })
+
+  it('controle de verdade: avisa q L4/R4, PL/PR e ★ não chegam no navegador', async () => {
+    const t = new DemoTransport()
+    const { user } = setup({ openReal: async () => ({ session: new ConfigSession(t, t, FAST), demo: false }) })
+    await user.click(screen.getByRole('button', { name: 'Conectar controle' }))
+    await screen.findByText('Configuração lida do controle.')
+    expect(screen.getByText(/não acendem com o controle de verdade/)).toBeInTheDocument()
   })
 })
 
@@ -560,61 +608,6 @@ describe('acabamento da interface', () => {
   })
 })
 
-describe('desenho 2D / 3D', () => {
-  // sem canvas 2D no jsdom: rótulos ficam de fora, sem o aviso "Not implemented" no log
-  beforeEach(() => void vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null))
-
-  it('troca pro 3D, lembra a escolha e passa os LEDs do perfil; volta pro 2D', async () => {
-    const { renderers } = await import('./Pad3D')
-    const original = renderers.make
-    const frames: FrameRequestCallback[] = []
-    const r = { domElement: document.createElement('canvas'), setPixelRatio: vi.fn(), setSize: vi.fn(), render: vi.fn(), dispose: vi.fn() }
-    const supported = renderers.supported
-    renderers.make = () => r as never
-    renderers.supported = () => true
-    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb))
-    vi.stubGlobal('cancelAnimationFrame', vi.fn())
-    try {
-      localStorage.removeItem('pad-view')
-      const { user } = await demo()
-      const group = screen.getByRole('group', { name: 'Desenho do controle' })
-      expect(within(group).getByRole('button', { name: '2D' })).toHaveAttribute('aria-pressed', 'true')
-      await user.click(within(group).getByRole('button', { name: '3D' }))
-      expect(localStorage.getItem('pad-view')).toBe('3d')
-      await screen.findByRole('img', { name: /arraste/ })
-      expect(screen.getByText(/Arraste pra girar/)).toBeInTheDocument()
-      act(() => frames.splice(0).forEach((cb) => cb(500)))
-      expect(r.render).toHaveBeenCalled()
-      await user.click(within(group).getByRole('button', { name: '2D' }))
-      expect(localStorage.getItem('pad-view')).toBe('2d')
-      expect(document.querySelector('.pad3d')).toBeNull()
-    } finally {
-      renderers.make = original
-      renderers.supported = supported
-      localStorage.removeItem('pad-view')
-    }
-  })
-
-  it('abre no 3D se foi a última escolha', async () => {
-    const { renderers } = await import('./Pad3D')
-    const original = renderers.make
-    const supported = renderers.supported
-    renderers.make = () => ({ domElement: document.createElement('canvas'), setPixelRatio: vi.fn(), setSize: vi.fn(), render: vi.fn(), dispose: vi.fn() }) as never
-    renderers.supported = () => true
-    vi.stubGlobal('requestAnimationFrame', () => 0)
-    vi.stubGlobal('cancelAnimationFrame', vi.fn())
-    localStorage.setItem('pad-view', '3d')
-    try {
-      await demo()
-      await screen.findByRole('img', { name: /arraste/ })
-    } finally {
-      renderers.make = original
-      renderers.supported = supported
-      localStorage.removeItem('pad-view')
-    }
-  })
-})
-
 describe('idioma', () => {
   const pick = () => screen.getByRole('combobox', { name: 'Idioma' })
 
@@ -658,5 +651,47 @@ describe('idioma', () => {
     setup()
     expect(screen.getByRole('button', { name: 'Open demo mode' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Language' })).toHaveValue('en')
+  })
+})
+
+describe('anéis de LED e rodapé', () => {
+  const frames: FrameRequestCallback[] = []
+  const step = (now: number) => act(() => frames.splice(0).forEach((cb) => cb(now)))
+  const leds = () => [...document.querySelectorAll<SVGPathElement>('svg.pad path.led')]
+
+  afterEach(() => void frames.splice(0))
+
+  it('a tela inicial respira em verde-água e a sessão mostra o tema do perfil, quadro a quadro', async () => {
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb))
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    const { user } = setup()
+    expect(leds()).toHaveLength(24)
+    step(1000)
+    expect(leds()[0]?.style.stroke).toMatch(/^(#|rgb)/)
+    // menos de um quadro depois não repinta
+    const before = leds()[5]?.style.stroke
+    step(1010)
+    expect(leds()[5]?.style.stroke).toBe(before)
+    await user.click(screen.getByRole('button', { name: 'Abrir modo demo' }))
+    await screen.findByText('Configuração lida do controle.')
+    await user.click(tile('LEDs'))
+    await user.click(screen.getByLabelText('Desligado'))
+    step(2000)
+    expect(leds().every((l) => l.classList.contains('off'))).toBe(true)
+    await user.click(screen.getByLabelText('Personalizado'))
+    step(3000)
+    expect(leds()[0]?.classList.contains('off')).toBe(false)
+    expect(leds()[0]?.style.stroke).toMatch(/126, 50, 0|#7e3200/)
+  })
+
+  it('link pra ferramenta oficial de firmware, em outra aba', async () => {
+    const { user } = setup()
+    const link = screen.getByRole('link', { name: 'web.8bitdo.com' })
+    expect(link).toHaveAttribute('href', 'https://web.8bitdo.com/')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noreferrer')
+    await user.click(screen.getByRole('button', { name: 'Abrir modo demo' }))
+    await screen.findByText('Configuração lida do controle.')
+    expect(screen.getByRole('link', { name: 'web.8bitdo.com' })).toBeInTheDocument()
   })
 })

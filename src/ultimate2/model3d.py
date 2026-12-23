@@ -2,10 +2,10 @@
 
 Nothing here comes from 8BitDo: the body is the traced front outline (``gui.geometry``) given depth and rounded edges,
 and every button is a simple solid placed where the drawing has it. ``u2gui`` renders the model on a Tk canvas
-(:mod:`ultimate2.gui.view3d`) and ``tools/export_model3d.py`` writes it as JSON for the web version.
+(:mod:`ultimate2.gui.view3d`).
 
 Units are the drawing's (440 wide); axes: x right, y up, z towards the viewer, origin at the centre of the front face.
-Pure Python, no Tk, so the exporter and the tests can use it anywhere.
+Pure Python, no Tk, so the tests can use it anywhere.
 """
 import math
 
@@ -38,19 +38,6 @@ class Part:
     def add(self, *pts):
         self.verts.extend(pts)
         return len(self.verts) - len(pts)
-
-    def to_dict(self):
-        out = {"name": self.name, "role": self.role, "smooth": self.smooth, "side": self.side,
-               "verts": [round(v, 2) for p in self.verts for v in p],
-               "tris": [i for f in self.faces for i in ((f[0], f[1], f[2]) if len(f) == 3 else
-                                                         (f[0], f[1], f[2], f[0], f[2], f[3]))]}
-        if self.label:
-            out.update(label=self.label, anchor=[round(v, 2) for v in self.anchor], normal=list(self.normal))
-        if self.led is not None:
-            out["led"] = self.led
-        if self.pivot is not None:
-            out["pivot"] = [round(v, 2) for v in self.pivot]
-        return out
 
 
 # ---------------------------------------------------------------- 2D helpers
@@ -308,7 +295,3 @@ def bounds(parts):
     pts = [p for part in parts for p in part.verts]
     return tuple((min(p[i] for p in pts), max(p[i] for p in pts)) for i in range(3))
 
-
-def to_json(parts):
-    """The model as plain data (for the web version)."""
-    return {"units": "drawing", "width": g.WIDTH, "parts": [p.to_dict() for p in parts]}

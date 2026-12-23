@@ -45,20 +45,21 @@ export const UI: Readonly<Record<string, Row>> = {
 
   // moldura da página
   'Pular pro conteúdo': ['Skip to content', 'Saltar al contenido'],
-  'Perfis': ['Profiles', 'Perfiles'],
+  'Perfil editado': ['Profile being edited', 'Perfil que editas'],
+  '(ativo)': ['(active)', '(activo)'],
   'Perfil {n}': ['Profile {n}', 'Perfil {n}'],
-  'Ativo no controle': ['Active on the controller', 'Activo en el control'],
   'Idioma': ['Language', 'Idioma'],
   'Mudar tema': ['Change theme', 'Cambiar tema'],
   'Mudar tema claro/escuro': ['Switch light/dark theme', 'Cambiar tema claro/oscuro'],
   'Modo demo:': ['Demo mode:', 'Modo demo:'],
   'controle simulado, nada vai pro hardware.': ['simulated controller, nothing goes to the hardware.', 'control simulado, nada llega al hardware.'],
   'Perfil ativo no controle: {name}': ['Active profile on the controller: {name}', 'Perfil activo en el control: {name}'],
-  'Desenho do controle': ['Controller drawing', 'Dibujo del control'],
-  'Arraste pra girar o controle. Os LEDs mostram o tema e as cores deste perfil.': [
-    'Drag to turn the controller. The LEDs show this profile’s theme and colors.',
-    'Arrastra para girar el control. Los LEDs muestran el tema y los colores de este perfil.',
+  'Os anéis mostram o tema e as cores de LED deste perfil.': ['The rings show this profile’s LED theme and colors.', 'Los anillos muestran el tema y los colores de LED de este perfil.'],
+  'L4, R4, PL, PR e ★ não acendem com o controle de verdade: no modo XInput ele não avisa o navegador quando você aperta eles.': [
+    'L4, R4, PL, PR and ★ do not light up with the real controller: in XInput mode it does not tell the browser when you press them.',
+    'L4, R4, PL, PR y ★ no se iluminan con el control real: en modo XInput el control no le avisa al navegador cuando los presionas.',
   ],
+  'Pra atualizar o firmware use a ferramenta oficial da 8BitDo:': ['To update the firmware, use 8BitDo’s official tool:', 'Para actualizar el firmware usa la herramienta oficial de 8BitDo:'],
   'Clique numa parte do desenho: ela acende como se fosse o controle.': [
     'Click a part of the drawing: it lights up as if it were the controller.',
     'Haz clic en una parte del dibujo: se ilumina como si fuera el control.',
@@ -127,10 +128,17 @@ export const UI: Readonly<Record<string, Row>> = {
   'Inverter {axis}': ['Invert {axis}', 'Invertir {axis}'],
   'Os dois': ['Both', 'Ambos'],
   'Tema de LED (global)': ['LED theme (global)', 'Tema de LED (global)'],
-  'Vale pros três perfis. As cores abaixo são do tema Dinâmico.': [
-    'Applies to all three profiles. The colors below belong to the Dynamic theme.',
-    'Aplica a los tres perfiles. Los colores de abajo son del tema Dinámico.',
+  'O tema vale pros três perfis; as cores de cada tema abaixo são deste perfil. Os anéis do desenho mostram o resultado.': [
+    'The theme applies to all three profiles; the colors of each theme below belong to this profile. The rings in the drawing show the result.',
+    'El tema aplica a los tres perfiles; los colores de cada tema de abajo son de este perfil. Los anillos del dibujo muestran el resultado.',
   ],
+  'em uso': ['in use', 'en uso'],
+  'Cor da roda': ['Wheel color', 'Color de la rueda'],
+  'Fundo da roda': ['Wheel background', 'Fondo de la rueda'],
+  'Velocidade da roda': ['Wheel speed', 'Velocidad de la rueda'],
+  'Todos os LEDs': ['All LEDs', 'Todos los LEDs'],
+  'Ou um por um, na posição de cada LED em volta do analógico:': ['Or one by one, at each LED’s spot around the stick:', 'O uno por uno, en la posición de cada LED alrededor del stick:'],
+  '{side} · LED {n}': ['{side} · LED {n}', '{side} · LED {n}'],
   'Cor do efeito': ['Effect color', 'Color del efecto'],
   'Fundo do efeito': ['Effect background', 'Fondo del efecto'],
   'Nome do perfil': ['Profile name', 'Nombre del perfil'],
@@ -148,11 +156,6 @@ export const UI: Readonly<Record<string, Row>> = {
   // desenho
   'Botões ABXY': ['ABXY buttons', 'Botones ABXY'],
   'Traseiros PL / PR': ['Back PL / PR', 'Traseros PL / PR'],
-  'Controle em 3D: arraste pra girar': ['3D controller: drag to turn', 'Control en 3D: arrastra para girarlo'],
-  'Este navegador não conseguiu abrir o 3D (WebGL desligado ou sem suporte).': [
-    'This browser could not open the 3D view (WebGL is off or not supported).',
-    'Este navegador no pudo abrir el 3D (WebGL apagado o sin soporte).',
-  ],
 }
 
 // mensagens fixas q chegam do domain/application/adapters via Error.message

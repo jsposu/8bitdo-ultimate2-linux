@@ -4,6 +4,8 @@ import type { LivePart } from '../../domain/live-input'
 import { msg } from './i18n'
 
 export type Pt = readonly [number, number]
+// tudo q acende no desenho; L4/R4, PL/PR e ★ só pelo ponteiro no demo (o Gamepad API não entrega eles)
+export type PadPart = LivePart | 'LT' | 'RT' | 'L4' | 'R4' | 'PL' | 'PR' | 'Star'
 
 export const W = 440
 export const H = 330
@@ -28,6 +30,7 @@ export const TRIGGERS = [LT, mirror(LT)]
 export const TRIGGER_BOTTOM = 37
 export const TRIGGER_SPAN = 34
 export const SHOULDERS = [LB, mirror(LB), L4, mirror(L4)]
+export const SHOULDER_PARTS = ['LB', 'RB', 'L4', 'R4'] as const
 
 export const DPAD: Pt = [159, 175]
 const ARM = 38
@@ -46,28 +49,21 @@ export const DPAD_ARMS = (['Up', 'Right', 'Down', 'Left'] as const).map((part, i
 })
 
 export const STICKS: Pt[] = [[93, 106], [281, 177]]
-// botões redondos: x, y, raio, legenda e o botão q acende (o ★ não aparece no Gamepad API)
-export const ROUND: [number, number, number, string, LivePart | null][] = [
+// botões redondos: x, y, raio, legenda e o botão q acende
+export const ROUND: [number, number, number, string, PadPart][] = [
   [347, 73, 15, 'Y', 'Y'], [347, 136, 15, 'A', 'A'], [316, 104, 15, 'X', 'X'], [379, 104, 15, 'B', 'B'],
-  [162, 67, 10, '−', 'Select'], [277, 67, 10, '+', 'Start'], [220, 67, 14, '', 'Home'], [250, 99, 10, '★', null],
+  [162, 67, 10, '−', 'Select'], [277, 67, 10, '+', 'Start'], [220, 67, 14, '', 'Home'], [250, 99, 10, '★', 'Star'],
 ]
 // partes q não são configuráveis (botão redondo, botão de perfil, ponto central e LEDs de jogador)
 export const DECOR: [number, number, number, number][] = [[180, 89, 200, 109], [207, 113, 233, 125], [219, 98, 221, 100],
   ...[147, 156, 165].map((y): [number, number, number, number] => [219, y - 1, 221, y + 1])]
 export const DECOR_SQUARE = [186, 95, 194, 103] as const
-export const PADDLES: [number, number, number, number, string][] = [[176, 300, 210, 316, 'PL'], [230, 300, 264, 316, 'PR']]
+export const PADDLES: [number, number, number, number, 'PL' | 'PR'][] = [[176, 300, 210, 316, 'PL'], [230, 300, 264, 316, 'PR']]
 // texto dos ombros: x, y, legenda
 export const SHOULDER_TEXT: [number, number, string][] = [[112, 13, 'LT'], [328, 13, 'RT'], [96, 27, 'LB'], [344, 27, 'RB'],
   [152, 19, 'L4'], [288, 19, 'R4']]
 export const DETAILS: Pt[][] = [[[60, 168], [36, 233], [26, 280], [34, 318]], [[380, 168], [404, 233], [414, 280], [406, 318]],
   [[84, 306], [118, 250], [136, 240], [304, 240], [322, 250], [356, 306]]]
-
-const HEART = ['..XX...XX..', '.X..X.X..X.', 'X....X....X', 'X.........X', '.X.......X.', '..X.....X..', '...X...X...',
-  '....X.X....', '.....X.....']
-const PX = 1.8
-// coração em pixel art no Home, um quadradinho por X
-export const HEART_PATH = HEART.flatMap((row, j) => [...row].map((c, i) => c === 'X'
-  ? `M${num(220 - 5.5 * PX + i * PX)} ${num(67 - 4.5 * PX + j * PX)}h${PX}v${PX}h-${PX}z` : '')).join('')
 
 function num(v: number): string {
   return String(Math.round(v * 10) / 10)

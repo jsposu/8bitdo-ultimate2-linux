@@ -70,6 +70,7 @@ describe('tr: mensagens do domain/application', () => {
     ['slots/0/mapping/A: função desconhecida', 'slots/0/mapping/A: unknown function', 'slots/0/mapping/A: función desconocida'],
     ['slots/2/led_dynamic/color: cor tem q ser #rrggbb', 'slots/2/led_dynamic/color: the color must be #rrggbb', 'slots/2/led_dynamic/color: el color tiene que ser #rrggbb'],
     ['desconhecido (7)', 'unknown (7)', 'desconocido (7)'],
+    ['slots/0/led_hotwheel/speed: velocidade vai de 1 a 15', 'slots/0/led_hotwheel/speed: speed goes from 1 to 15', 'slots/0/led_hotwheel/speed: la velocidad va de 1 a 15'],
     ['Gravação barrada: CRC do registro não confere', 'Write blocked: the record CRC does not match', 'Guardado bloqueado: el CRC del registro no coincide'],
     ['algo q ninguém traduziu', 'algo q ninguém traduziu', 'algo q ninguém traduziu'],
   ])('%s', (pt, en, es) => {

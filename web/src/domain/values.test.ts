@@ -53,6 +53,13 @@ describe('changeProblem', () => {
   it('cor de LED é #rrggbb', () => {
     expect(changeProblem('slots/0/led_dynamic/color', '#00ff7f')).toBeNull()
     expect(changeProblem('slots/0/led_dynamic/bg_color', 'red')).toMatch(/#rrggbb/)
+    expect(changeProblem('slots/0/led_single/colors/23', '#ABCDEF')).toBeNull()
+    expect(changeProblem('slots/0/led_single/colors/3', '#ffffffff')).toMatch(/#rrggbb/)
+    expect(changeProblem('slots/1/led_hotwheel/speed', 15)).toBeNull()
+    expect(changeProblem('slots/1/led_hotwheel/speed', 1)).toBeNull()
+    expect(changeProblem('slots/1/led_hotwheel/speed', 0)).toBe('slots/1/led_hotwheel/speed: velocidade vai de 1 a 15')
+    expect(changeProblem('slots/1/led_hotwheel/speed', 16)).toMatch(/1 a 15/)
+    expect(changeProblem('slots/1/led_hotwheel/speed', 2.5)).toMatch(/1 a 15/)
   })
 
   it('o resto passa direto pro codec, q confere o tipo', () => {

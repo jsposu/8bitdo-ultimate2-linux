@@ -11,7 +11,7 @@ command-line tool (`u2ctl`).
 - 3 custom profiles, backup and restore
 - English, Spanish and Brazilian Portuguese interface
 - Dark and light themes
-- 3D view of the controller you can turn, with the LEDs and the buttons you press shown live (app and web)
+- Live view of the controller: buttons you press, triggers, sticks and the LED rings (3D in the app, realistic 2D on the web)
 
 Also works with the 1st-gen Ultimate Bluetooth and the Ultimate 2.4G.
 
@@ -53,7 +53,7 @@ herramienta de línea de comandos (`u2ctl`).
 - 3 perfiles personalizados, copia de seguridad y restauración
 - Interfaz en español, inglés y portugués de Brasil
 - Temas oscuro y claro
-- Vista 3D del control que puedes girar, con los LEDs y los botones que pulsas en vivo (app y web)
+- Vista en vivo del control: botones que presionas, gatillos, sticks y anillos LED (3D en la app, 2D realista en la web)
 
 También funciona con el Ultimate Bluetooth de 1.ª generación y el Ultimate 2.4G.
 

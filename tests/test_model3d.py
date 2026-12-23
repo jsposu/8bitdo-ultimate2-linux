@@ -1,13 +1,7 @@
-"""model3d: the procedural Ultimate 2 model (closed, outward-facing solids; LEDs; JSON for the web version)."""
-import json
-import os
-
+"""model3d: the procedural Ultimate 2 model (closed, outward-facing solids; LEDs; sides, labels and pivots)."""
 import pytest
 
 from ultimate2 import model3d as m
-
-WEB_MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web", "src", "adapters", "ui", "model3d.json")
-
 
 def volume(part):
     """Signed volume (divergence theorem): positive when the faces point outwards."""
@@ -67,21 +61,3 @@ def test_helpers():
     assert len(m.triangulate([(0, 0), (1, 0), (2, 0), (3, 0), (1, 1)])) == 3   # collinear run: fan fallback
     assert len(m.spline(sq, 4)) == 16 and len(m.circle(0, 0, 1, 6)) == 6
     assert m.stadium_pts(0, 0, 10, 4, 8)[0] == (10, 2)
-
-
-def test_json_shape():
-    data = m.to_json(m.build("low"))
-    assert data["width"] == 440 and data["units"] == "drawing"
-    for p in data["parts"]:
-        assert len(p["verts"]) % 3 == 0 and len(p["tris"]) % 3 == 0
-        assert max(p["tris"]) < len(p["verts"]) // 3
-    a = next(p for p in data["parts"] if p["name"] == "A")
-    assert a["label"] == "A" and len(a["anchor"]) == 3 and a["normal"] == [0, 0, 1]
-    assert {p["led"] for p in data["parts"] if p["role"] == "led"} == set(range(24))
-    assert next(p for p in data["parts"] if p["name"] == "L3")["pivot"]
-
-
-def test_web_model_is_up_to_date():
-    """web/src/adapters/ui/model3d.json is what tools/export_model3d.py writes now (run it after changing the model)."""
-    with open(WEB_MODEL, encoding="utf-8") as f:
-        assert json.load(f) == json.loads(json.dumps(m.to_json(m.build("high"))))

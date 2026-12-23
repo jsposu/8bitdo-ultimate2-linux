@@ -50,6 +50,7 @@ const PATTERNS: Pattern[] = [
   [/^(\S+): analógico vai de 0 a 128$/, ([p]) => `${p}: sticks go from 0 to 128`, ([p]) => `${p}: el stick va de 0 a 128`],
   [/^(\S+): gatilho vai de 0 a 255$/, ([p]) => `${p}: triggers go from 0 to 255`, ([p]) => `${p}: el gatillo va de 0 a 255`],
   [/^(\S+): função desconhecida$/, ([p]) => `${p}: unknown function`, ([p]) => `${p}: función desconocida`],
+  [/^(\S+): velocidade vai de 1 a 15$/, ([p]) => `${p}: speed goes from 1 to 15`, ([p]) => `${p}: la velocidad va de 1 a 15`],
   [/^(\S+): cor tem q ser #rrggbb$/, ([p]) => `${p}: the color must be #rrggbb`, ([p]) => `${p}: el color tiene que ser #rrggbb`],
   [/^desconhecido \((.*)\)$/, ([v]) => `unknown (${v})`, ([v]) => `desconocido (${v})`],
 ]

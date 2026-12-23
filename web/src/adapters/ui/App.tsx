@@ -16,10 +16,8 @@ import { initial, reducer } from './state'
 import type { Wiring } from './wiring'
 import './styles.css'
 
-type View = '2d' | '3d'
-const VIEW_KEY = 'pad-view'
-const savedView = (): View => (localStorage.getItem(VIEW_KEY) === '3d' ? '3d' : '2d')
-
+// ferramenta oficial da 8BitDo no navegador, pra atualizar o firmware (este site não mexe nisso)
+const FIRMWARE_URL = 'https://web.8bitdo.com/'
 const UDEV = 'KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", TAG+="uaccess"'
 const PROFILES: ProfileIndex[] = [0, 1, 2]
 
@@ -45,7 +43,7 @@ function applyLang(lang: Lang) {
 }
 
 // mesmo --bg do styles.css, pra barra do navegador no celular acompanhar a página
-const THEME_COLOR = { light: '#f5f4f8', dark: '#141416' }
+const THEME_COLOR = { light: '#dfdedc', dark: '#000000' }
 
 // sem escolha a página segue o prefers-color-scheme; o botão fixa o oposto do q tá na tela
 function flipTheme() {
@@ -97,16 +95,11 @@ export function App({ wiring }: { wiring: Wiring }) {
   const [session, setSession] = useState<ConfigSession | null>(null)
   const [panel, setPanel] = useState<PanelKey>('buttons')
   const [jump, setJump] = useState<{ field: string } | null>(null)
-  const [view, setView] = useState<View>(savedView)
   const [lang, setLangState] = useState<Lang>(startLang)
   const pickLanguage = (l: Lang) => {
     localStorage.setItem(LANG_KEY, l)
     applyLang(l)
     setLangState(l)
-  }
-  const pickView = (v: View) => {
-    localStorage.setItem(VIEW_KEY, v)
-    setView(v)
   }
   const busy = s.phase === 'busy'
   const snap = s.snap
@@ -197,26 +190,24 @@ export function App({ wiring }: { wiring: Wiring }) {
       <a className="skip" href="#conteudo" inert={review}>{t('Pular pro conteúdo')}</a>
       <header className="topbar" inert={review}>
         <div className="brand">
-          <span className="logo" aria-hidden="true">{ICONS.buttons}</span>
           <span translate="no">8BitDo Ultimate 2</span>
           <span className="tag">Web</span>
         </div>
+        {/* perfil editado num menu à esquerda, com o tema do lado; o idioma fica na ponta direita */}
         {snap && (
-          <div className="profiles" role="group" aria-label={t('Perfis')}>
+          <select className="profile-pick" aria-label={t('Perfil editado')} value={s.profile}
+            onChange={(e) => dispatch({ type: 'profile', index: Number(e.target.value) as ProfileIndex })}>
             {PROFILES.map((i) => (
-              <button key={i} type="button" aria-pressed={i === s.profile} onClick={() => dispatch({ type: 'profile', index: i })}>
-                {profileName(i)}
-                {i === doc.cur_slot && <span className="dot" aria-hidden="true" title={t('Ativo no controle')} />}
-              </button>
+              <option key={i} value={i}>{i === doc.cur_slot ? `${profileName(i)} ${t('(ativo)')}` : profileName(i)}</option>
             ))}
-          </div>
+          </select>
         )}
-        <select className="lang-pick" aria-label={t('Idioma')} value={lang} onChange={(e) => pickLanguage(e.target.value as Lang)}>
-          {LANGS.map(([l, name]) => <option key={l} value={l} lang={HTML_LANG[l]}>{name}</option>)}
-        </select>
         <button type="button" className="icon-btn theme-toggle" aria-label={t('Mudar tema')} title={t('Mudar tema claro/escuro')} onClick={flipTheme}>
           {ICONS.theme}
         </button>
+        <select className="lang-pick" aria-label={t('Idioma')} value={lang} onChange={(e) => pickLanguage(e.target.value as Lang)}>
+          {LANGS.map(([l, name]) => <option key={l} value={l} lang={HTML_LANG[l]}>{name}</option>)}
+        </select>
       </header>
 
       {s.demo && (
@@ -231,18 +222,13 @@ export function App({ wiring }: { wiring: Wiring }) {
             <section className="device" aria-labelledby="device-title">
               <h1 id="device-title" translate="no">Ultimate 2</h1>
               <p className="sub">{t('Perfil ativo no controle: {name}', { name: activeProfile(snap.record.toDoc()) })}</p>
-              <div className="view-switch" role="group" aria-label={t('Desenho do controle')}>
-                {(['2d', '3d'] as const).map((v) => (
-                  <button key={v} type="button" aria-pressed={view === v} onClick={() => pickView(v)}>{v.toUpperCase()}</button>
-                ))}
-              </div>
-              <LivePad source={session as ConfigSession} demo={s.demo} onJump={onJump} view={view}
-                leds={(t) => ledFrame(s.theme, doc.slots[s.profile], t)} />
+              <LivePad source={session as ConfigSession} demo={s.demo} onJump={onJump}
+                leds={(time) => ledFrame(s.theme, doc.slots[s.profile], time)} />
               <p className="hint">
-                {view === '3d'
-                  ? t('Arraste pra girar o controle. Os LEDs mostram o tema e as cores deste perfil.')
-                  : s.demo ? t('Clique numa parte do desenho: ela acende como se fosse o controle.') : t('Aperte os botões do controle: eles acendem aqui.')}
+                <span>{s.demo ? t('Clique numa parte do desenho: ela acende como se fosse o controle.') : t('Aperte os botões do controle: eles acendem aqui.')}</span>{' '}
+                <span>{t('Os anéis mostram o tema e as cores de LED deste perfil.')}</span>
               </p>
+              {!s.demo && <p className="hint">{t('L4, R4, PL, PR e ★ não acendem com o controle de verdade: no modo XInput ele não avisa o navegador quando você aperta eles.')}</p>}
               <p className="link-pill">
                 {s.demo ? ICONS.flask : ICONS.link}
                 <span>{s.demo ? t('Controle simulado') : t('Conectado via WebHID')}</span>
@@ -251,6 +237,10 @@ export function App({ wiring }: { wiring: Wiring }) {
             <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} />
           </>
         )}
+        <p className="site-links">
+          {t('Pra atualizar o firmware use a ferramenta oficial da 8BitDo:')}{' '}
+          <a href={FIRMWARE_URL} target="_blank" rel="noreferrer" translate="no">web.8bitdo.com</a>
+        </p>
       </main>
 
       <footer className="statusbar" inert={review}>
