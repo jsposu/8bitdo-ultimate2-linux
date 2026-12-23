@@ -7,13 +7,13 @@ name = "ultimate2"
 version = "0.1.0b9"
 description = "Open-source Linux configurator for the 8BitDo Ultimate 2 Wireless controller (CLI + GUI)"
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "GPL-3.0-or-later" }
 requires-python = ">=3.8"
 authors = [{ name = "Miguel Sanz" }]
 keywords = ["8bitdo", "ultimate 2", "gamepad", "controller", "linux", "hidraw", "configurator"]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
     "Operating System :: POSIX :: Linux",
     "Topic :: System :: Hardware :: Hardware Drivers",
     "Environment :: X11 Applications",

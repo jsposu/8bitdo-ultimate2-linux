@@ -222,4 +222,4 @@ inteiro como o `u2ctl apply`) e interface em inglês.
 
 ## Licença
 
-[MIT](LICENSE), Copyright (c) 2026 Miguel Sanz Boragan.
+[GPL-3.0-or-later](LICENSE). Based on work by Miguel Sanz Boragan released under the MIT License (see ../LICENSE-MIT-upstream).
