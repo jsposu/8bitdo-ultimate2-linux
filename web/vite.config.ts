@@ -6,8 +6,6 @@ export default defineConfig({
   // GitHub Pages serve o projeto em /8bitdo-ultimate2-linux/
   base: '/8bitdo-ultimate2-linux/',
   plugins: [react()],
-  // o pedaço do 3D (three.js + modelo) passa de 500 kB, mas só baixa quando alguém escolhe o 3D
-  build: { chunkSizeWarningLimit: 1000 },
   test: {
     environment: 'jsdom',
     globals: true,

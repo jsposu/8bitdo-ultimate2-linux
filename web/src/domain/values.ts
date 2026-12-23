@@ -39,6 +39,8 @@ export function changeProblem(path: string, value: unknown): string | null {
     // código desconhecido lido do controle volta como hex e tem q continuar valendo
     return KEY_NAMES.has(value as string) || /^0x[0-9a-f]{8}$/.test(value as string) ? null : `${path}: função desconhecida`
   }
-  if (/^led_\w+\/(bg_)?color$/.test(field)) return /^#[0-9a-f]{6}$/i.test(value as string) ? null : `${path}: cor tem q ser #rrggbb`
+  if (/^led_\w+\/(bg_)?color$|^led_single\/colors\/\d+$/.test(field)) return /^#[0-9a-f]{6}$/i.test(value as string) ? null : `${path}: cor tem q ser #rrggbb`
+  // mesma faixa do controle deslizante do app desktop
+  if (field === 'led_hotwheel/speed') return Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 15 ? null : `${path}: velocidade vai de 1 a 15`
   return null
 }

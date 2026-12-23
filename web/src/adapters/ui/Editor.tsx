@@ -116,19 +116,20 @@ function Buttons({ slot, edit, dirty }: Ctx) {
 interface SliderProps {
   id: string
   label: string
+  min?: number
   max: number
   value: number
   changed: boolean
   onChange: (v: number) => void
 }
 
-function Slider({ id, label, max, value, changed, onChange }: SliderProps) {
+function Slider({ id, label, min = 0, max, value, changed, onChange }: SliderProps) {
   const set = (e: { target: { value: string } }) => onChange(Number(e.target.value))
   return (
     <div className="slider" {...mark(changed)}>
       <label htmlFor={id}>{label}</label>
-      <input id={id} type="range" min={0} max={max} value={value} onChange={set} style={{ '--p': `${(Math.min(value, max) / max) * 100}%` } as CSSProperties} />
-      <input type="number" aria-label={t('{label} (valor)', { label })} min={0} max={max} value={value} onChange={set} />
+      <input id={id} type="range" min={min} max={max} value={value} onChange={set} style={{ '--p': `${((Math.min(value, max) - min) / (max - min)) * 100}%` } as CSSProperties} />
+      <input type="number" aria-label={t('{label} (valor)', { label })} min={min} max={max} value={value} onChange={set} />
     </div>
   )
 }
@@ -210,11 +211,30 @@ function Ranges({ sec, ...ctx }: Ctx & { sec: Sec }) {
   )
 }
 
-type ColorKey = 'color' | 'bg_color'
+// cor do registro pode vir com mais de 6 dígitos (flash apagada = #ffffffff); o seletor só aceita #rrggbb
+const rgb = (c: string) => c.slice(0, 7)
+const RING_SIDES = [msg('Analógico esquerdo'), msg('Analógico direito')]
 
+function ColorField({ id, label, value, changed, onChange }: { id: string; label: string; value: string; changed: boolean; onChange: (c: string) => void }) {
+  return (
+    <div className="color" {...mark(changed)}>
+      <label htmlFor={id}>{label}</label>
+      <div className="color-row">
+        <input id={id} type="color" value={rgb(value)} onChange={(e) => onChange(e.target.value)} />
+        <code translate="no">{rgb(value)}</code>
+      </div>
+      <div className="presets">
+        {PRESETS.map((c) => <button key={c} type="button" aria-label={`${label}: ${c}`} style={{ background: c }} onClick={() => onChange(c)} />)}
+      </div>
+    </div>
+  )
+}
+
+// os três temas têm cores próprias guardadas no perfil; o tema ativo é global e decide qual delas o controle mostra
 function Leds({ slot, edit, dirty, theme, onTheme }: Ctx & { theme: number | null; onTheme: (t: number) => void }) {
-  const { color, bg_color: bg } = slot.led_dynamic
-  const fields: [ColorKey, string][] = [['color', t('Cor do efeito')], ['bg_color', t('Fundo do efeito')]]
+  const card = (n: number) => `card${theme === n ? ' active' : ''}`
+  const title = (n: number) => <h3>{themeLabel(n)}{theme === n && <small>{` · ${t('em uso')}`}</small>}</h3>
+  const single = slot.led_single.colors
   return (
     <div className="cards">
       <fieldset className="card wide">
@@ -227,27 +247,46 @@ function Leds({ slot, edit, dirty, theme, onTheme }: Ctx & { theme: number | nul
             </label>
           ))}
         </div>
-        <p className="hint">{t('Vale pros três perfis. As cores abaixo são do tema Dinâmico.')}</p>
+        <p className="hint">{t('O tema vale pros três perfis; as cores de cada tema abaixo são deste perfil. Os anéis do desenho mostram o resultado.')}</p>
       </fieldset>
-      <div className="card">
-        <h3>{themeLabel(2)}</h3>
-        <div className="led-preview" aria-hidden="true" style={{ '--c': color, '--bg': bg } as CSSProperties}><span /><span /></div>
+      <div className={card(2)}>
+        {title(2)}
+        <ColorField id="led-color" label={t('Cor do efeito')} value={slot.led_dynamic.color} changed={dirty('led_dynamic/color')}
+          onChange={(c) => edit((s) => void (s.led_dynamic.color = c))} />
+        <ColorField id="led-bg_color" label={t('Fundo do efeito')} value={slot.led_dynamic.bg_color} changed={dirty('led_dynamic/bg_color')}
+          onChange={(c) => edit((s) => void (s.led_dynamic.bg_color = c))} />
       </div>
-      <div className="card">
-        {fields.map(([key, label]) => (
-          <div key={key} className="color" {...mark(dirty(`led_dynamic/${key}`))}>
-            <label htmlFor={`led-${key}`}>{label}</label>
-            <div className="color-row">
-              <input id={`led-${key}`} type="color" value={slot.led_dynamic[key]} onChange={(e) => edit((s) => void (s.led_dynamic[key] = e.target.value))} />
-              <code translate="no">{slot.led_dynamic[key]}</code>
-            </div>
-            <div className="presets">
-              {PRESETS.map((c) => (
-                <button key={c} type="button" aria-label={`${label}: ${c}`} style={{ background: c }} onClick={() => edit((s) => void (s.led_dynamic[key] = c))} />
-              ))}
-            </div>
-          </div>
-        ))}
+      <div className={card(3)}>
+        {title(3)}
+        <ColorField id="hot-color" label={t('Cor da roda')} value={slot.led_hotwheel.color} changed={dirty('led_hotwheel/color')}
+          onChange={(c) => edit((s) => void (s.led_hotwheel.color = c))} />
+        <ColorField id="hot-bg_color" label={t('Fundo da roda')} value={slot.led_hotwheel.bg_color} changed={dirty('led_hotwheel/bg_color')}
+          onChange={(c) => edit((s) => void (s.led_hotwheel.bg_color = c))} />
+        <Slider id="hot-speed" label={t('Velocidade da roda')} min={1} max={15} value={slot.led_hotwheel.speed} changed={dirty('led_hotwheel/speed')}
+          onChange={(v) => edit((s) => void (s.led_hotwheel.speed = v))} />
+      </div>
+      <div className={`${card(4)} wide`}>
+        {title(4)}
+        <ColorField id="single-all" label={t('Todos os LEDs')} value={single[0] as string} changed={false}
+          onChange={(c) => edit((s) => void (s.led_single.colors = s.led_single.colors.map(() => c)))} />
+        <p className="hint">{t('Ou um por um, na posição de cada LED em volta do analógico:')}</p>
+        <div className="led-rings">
+          {RING_SIDES.map((side, r) => (
+            <fieldset key={side} className="led-ring">
+              <legend>{t(side)}</legend>
+              {Array.from({ length: 12 }, (_, n) => {
+                const i = r * 12 + n
+                const a = (n * 30 * Math.PI) / 180
+                return (
+                  <input key={i} type="color" className="led-dot" value={rgb(single[i] as string)} {...mark(dirty(`led_single/colors/${i}`))}
+                    aria-label={t('{side} · LED {n}', { side: t(side), n: n + 1 })}
+                    style={{ left: `${50 + 40 * Math.sin(a)}%`, top: `${50 - 40 * Math.cos(a)}%` }}
+                    onChange={(e) => edit((s) => void (s.led_single.colors[i] = e.target.value))} />
+                )
+              })}
+            </fieldset>
+          ))}
+        </div>
       </div>
     </div>
   )
