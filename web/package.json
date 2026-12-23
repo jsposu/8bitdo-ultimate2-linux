@@ -4,7 +4,7 @@
   "private": true,
   "description": "Configurador do controle 8BitDo Ultimate 2 no navegador, via WebHID",
   "author": "Miguel Sanz Boragan",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5176 --strictPort",

@@ -3,7 +3,7 @@
 <component type="desktop-application">
   <id>io.github.miguelsanzbr._8bitdo-ultimate2-linux</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>GPL-3.0-or-later</project_license>
   <name>Ultimate Pad Config</name>
   <summary>Configure the 8BitDo Ultimate 2 Wireless controller</summary>
   <developer id="io.github.miguelsanzbr">
