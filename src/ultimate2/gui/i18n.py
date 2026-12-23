@@ -1,21 +1,27 @@
-"""Interface language: Portuguese source strings are the keys, ``EN`` holds their English text."""
+"""Interface language: Portuguese source strings are the keys, ``EN`` and ``ES`` hold their English and Spanish text."""
 import os
 
-LANGS = {"pt": "Português (Brasil)", "en": "English"}
+from .i18n_es import ES
+
+LANGS = {"en": "English", "es": "Español", "pt": "Português (Brasil)"}
 LANG = "pt"                       # set at startup by the app (settings, else the system language)
 
 
 def system_lang(env=os.environ):
-    """"pt" when the first non-empty of LANGUAGE/LC_ALL/LC_MESSAGES/LANG is Portuguese, else "en"."""
+    """"es" or "pt" when the first non-empty of LANGUAGE/LC_ALL/LC_MESSAGES/LANG is Spanish or Portuguese, else "en"."""
     for var in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
-        value = env.get(var, "").split(":")[0]
+        value = env.get(var, "").split(":")[0].lower()
         if value:
-            return "pt" if value.lower().startswith("pt") else "en"
+            return next((code for code in ("es", "pt") if value.startswith(code)), "en")
     return "en"
 
 
 def _(text):
-    return EN.get(text, text) if LANG == "en" else text
+    if LANG == "pt":
+        return text
+    if LANG == "es":
+        return ES.get(text) or EN.get(text, text)
+    return EN.get(text, text)
 
 
 EN = {
@@ -54,6 +60,9 @@ EN = {
     "Perfil custom ativo neste slot": "Custom profile enabled in this slot",
     "Controle": "Controller",
     "Idioma da interface": "Interface language",
+    "Tema da interface": "Interface theme",
+    "Escuro": "Dark",
+    "Claro": "Light",
     "no perfil padrão (sem perfil custom)": "on the default profile (no custom profile)",
     "Analógico esquerdo": "Left stick",
     "Analógico direito": "Right stick",

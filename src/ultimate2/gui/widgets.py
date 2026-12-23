@@ -55,9 +55,11 @@ class Tooltip:
 class Pill(tk.Canvas):
     """Rounded button/chip: fill, hover, optional colour dot (canvas tag ``"dot"``); stretches with its cell."""
 
-    def __init__(self, parent, text, s, cmd=None, fill=TILE_HI, fg=FG, hover=LINE, font=None, radius=None,
+    def __init__(self, parent, text, s, cmd=None, fill=None, fg=None, hover="theme", font=None, radius=None,
                  padx=16, pady=8, dot=False):
         font = font or (theme.FAMILY, 10)
+        fill, fg = fill or theme.TILE_HI, fg or theme.FG
+        hover = theme.LINE if hover == "theme" else hover          # None: no hover effect
         f = tkfont.Font(root=parent, font=font)
         self.dot_w = int(22 * s) if dot else 0
         w, h = f.measure(text) + int(2 * padx * s) + self.dot_w, f.metrics("linespace") + int(2 * pady * s)
@@ -111,11 +113,12 @@ class Pill(tk.Canvas):
         self.create_text(cx, h / 2, text=self.text, fill=self.fg if self.enabled else MUTED, font=self.font_)
 
 
-def panel(parent, s, fill=TILE, radius=14, padx=18, pady=14):
+def panel(parent, s, fill=None, radius=14, padx=18, pady=14):
     """Rounded panel: a canvas with a rounded background and an inner frame that holds the content.
 
     Returns ``(canvas, inner_frame)``; pack the canvas, put widgets in the frame.
     """
+    fill = fill or theme.TILE
     c = tk.Canvas(parent, bg=parent["bg"], highlightthickness=0, height=1, width=1)
     inner = tk.Frame(c, bg=fill)
     px, py = int(padx * s), int(pady * s)

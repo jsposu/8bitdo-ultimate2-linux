@@ -1,10 +1,11 @@
-"""Brazilian Portuguese for ``u2ctl``: its messages stay in English in the code (``u2gui`` matches some of the device
+"""Brazilian Portuguese (and, from :mod:`.mensagens_es`, Spanish) for ``u2ctl``: its messages stay in English in the code (``u2gui`` matches some of the device
 errors by their words) and are translated when shown, following the system language like ``u2gui`` does."""
 import re
 
+from . import mensagens_es
 from .gui.i18n import system_lang
 
-LANG = None                      # None = the system language; tests set "en" or "pt"
+LANG = None                      # None = the system language; tests set "en", "es" or "pt"
 
 EXACT = {
     # parser
@@ -106,19 +107,25 @@ PATTERNS = [(re.compile(rx), pt) for rx, pt in (
 )]
 
 
+TABLES = {"pt": (EXACT, STATUS, PATTERNS),
+          "es": (mensagens_es.EXACT, mensagens_es.STATUS, [(rx, es) for (rx, _pt), es in zip(PATTERNS, mensagens_es.TEXTS)])}
+
+
 def tr(text):
-    """``text`` in the user's language (English unless the system is in Portuguese)."""
-    if (LANG or system_lang()) != "pt":
+    """``text`` in the user's language (English unless the system is in Spanish or Portuguese)."""
+    lang = LANG or system_lang()
+    if lang not in TABLES:
         return text
-    if text in EXACT:
-        return EXACT[text]
-    for rx, pt in PATTERNS:
+    exact, status, patterns = TABLES[lang]
+    if text in exact:
+        return exact[text]
+    for rx, out in patterns:
         m = rx.match(text)
         if m:
             groups = list(m.groups())
             for i in range(len(groups)):                # a "{n:status}" slot takes the battery status word
-                if "{%d:status}" % i in pt:
-                    pt = pt.replace("{%d:status}" % i, "{%d}" % i)
-                    groups[i] = STATUS.get(groups[i], groups[i])
-            return pt.format(*groups)
+                if "{%d:status}" % i in out:
+                    out = out.replace("{%d:status}" % i, "{%d}" % i)
+                    groups[i] = status.get(groups[i], groups[i])
+            return out.format(*groups)
     return text

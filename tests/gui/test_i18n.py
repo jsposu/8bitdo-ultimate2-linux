@@ -26,6 +26,9 @@ NEUTRAL = {"LT", "LB", "RT", "RB", "L4", "R4", "D-pad", "LEDs"}      # constant 
     ({"LANGUAGE": "en:pt_BR", "LANG": "pt_BR"}, "en"),
     ({"LANGUAGE": "", "LC_ALL": "", "LC_MESSAGES": "", "LANG": "pt_BR"}, "pt"),
     ({"LANG": "C"}, "en"),
+    ({"LANG": "es_MX.UTF-8"}, "es"),
+    ({"LANGUAGE": "es_ES:en", "LANG": "pt_BR"}, "es"),
+    ({"LC_ALL": "ES_ar"}, "es"),
 ])
 def test_system_lang(env, lang):
     assert i18n.system_lang(env) == lang
@@ -45,7 +48,12 @@ def test_translate_both_languages_and_fallback(monkeypatch):
     assert i18n._("Recarregar") == "Reload"
     assert i18n._("texto desconhecido") == "texto desconhecido"
     assert i18n._("Perfil {}").format(2) == "Profile 2"
-    assert set(i18n.LANGS) == {"pt", "en"}
+    monkeypatch.setattr(i18n, "LANG", "es")
+    assert i18n._("Recarregar") == "Recargar" and i18n._("Perfil {}").format(2) == "Perfil 2"
+    assert i18n._("texto desconhecido") == "texto desconhecido"
+    monkeypatch.setitem(i18n.ES, "Recarregar", "")                  # missing Spanish text: English, then the key
+    assert i18n._("Recarregar") == "Reload"
+    assert set(i18n.LANGS) == {"pt", "en", "es"}
 
 
 # ---------------------------------------------------------------- completeness
@@ -61,7 +69,7 @@ def _literals():
 
 def _constants():
     """Portuguese labels of the module-level constants that are translated where they are displayed."""
-    return ({t for t, _k in catalog.SECTIONS} | set(theme.THEME_NAMES.values()) | {sk["name"] for sk in theme.SKINS.values()}
+    return ({t for t, _k in catalog.SECTIONS} | set(theme.THEME_NAMES.values()) | set(theme.UI_THEMES.values()) | {sk["name"] for sk in theme.SKINS.values()}
             | {label for _k, label, _t in catalog.LED_TARGETS}
             | {c[0] for m in models.MODELS for c in geometry.drawing(m.key)[2]}) - NEUTRAL
 
@@ -77,6 +85,12 @@ def test_every_wrapped_literal_is_in_en_and_en_has_no_unused_keys():
 def test_placeholders_match_between_languages():
     for pt, en in i18n.EN.items():
         assert pt.count("{}") == en.count("{}"), pt
+
+
+def test_spanish_has_every_text_with_its_placeholders_and_lines():
+    assert set(i18n.ES) == set(i18n.EN) and all(i18n.ES.values())
+    for pt, es in i18n.ES.items():
+        assert (pt.count("{}"), pt.count("\n")) == (es.count("{}"), es.count("\n")), pt
 
 
 # ---------------------------------------------------------------- settings
@@ -99,7 +113,7 @@ def _chip(app, text):
 
 
 def test_language_chips_show_both_languages_untranslated(app):
-    assert {_chip(app, n).text for n in i18n.LANGS.values()} == {"Português (Brasil)", "English"}
+    assert {_chip(app, n).text for n in i18n.LANGS.values()} == {"Português (Brasil)", "English", "Español"}
     assert app.lang_var.get() == "pt"
 
 
@@ -142,6 +156,7 @@ def test_main_exits_when_app_has_no_restart_flag(monkeypatch):
 # ---------------------------------------------------------------- startup language
 @pytest.mark.parametrize("saved, env, expected", [
     ("en", "pt_BR", "en"), ("pt", "en_US", "pt"), (None, "pt_BR", "pt"), (None, "en_US", "en"), ("fr", "pt_BR", "pt"),
+    ("es", "en_US", "es"), (None, "es_ES", "es"),
 ])
 def test_startup_language(monkeypatch, saved, env, expected):
     monkeypatch.setenv("LANGUAGE", env)
@@ -179,8 +194,22 @@ def test_footer_selector_left_of_backup_switches_language(app, settings_file, mo
     assert order[1:5] == ["Recarregar", "Restaurar backup", "Backup", "Português (Brasil)  ▾"]   # packed right to left
     destroyed = []
     monkeypatch.setattr(app, "destroy", lambda: destroyed.append(1))
-    foot.pack_slaves()[4].menu.invoke(1)
+    foot.pack_slaves()[4].menu.invoke(list(i18n.LANGS).index("en"))
     app.update()
     assert destroyed == [1] and app.restart is True and app_mod.load_settings() == {"lang": "en"}
     app.restart = False
     app.lang_pick.set("pt")
+
+
+def test_app_in_spanish_shows_spanish_texts(monkeypatch):
+    app_mod.save_settings({"lang": "es"})
+    a = make_app(monkeypatch)
+    try:
+        labels = {w.text for w in walk(a) if isinstance(w, widgets.Pill)}
+        assert {"Recargar", "Restaurar copia", "‹  Inicio", "Editar el perfil activo", "Oscuro  ▾"} <= labels
+        tiles = [t for w in walk(a.pages["home"]) if w.winfo_class() == "Canvas" for t in texts(w)]
+        assert {"Botones", "Sticks", "Gatillos", "Giroscopio"} <= set(tiles)
+        titles = [w.cget("text") for p in a.pages.values() for w in walk(p) if w.winfo_class() == "Label"]
+        assert "Idioma de la interfaz" in titles and "Tema de la interfaz" in titles
+    finally:
+        a.destroy()

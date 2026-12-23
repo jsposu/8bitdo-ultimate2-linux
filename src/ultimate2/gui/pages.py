@@ -17,7 +17,7 @@ class Pages:
     # ------------------------------------------------------------ helpers
     def button(self, parent, text, cmd, primary=False):
         return Pill(parent, text, self.s, cmd=cmd, fill=ACCENT if primary else TILE_HI, fg=BG if primary else FG,
-                    hover="#62e07a" if primary else LINE, font=theme.font(10, "bold" if primary else "normal"))
+                    hover=theme.ACCENT_HI if primary else LINE, font=theme.font(10, "bold" if primary else "normal"))
 
     def card(self, parent, title=None, side=None):
         """Rounded card; returns the inner frame to fill."""
@@ -276,8 +276,12 @@ class Pages:
         self.skin_var.trace_add("write", lambda *_a: self.set_skin_pref(self.skin_var.get()))
         c = self.card(p, _("Idioma da interface"))
         self.lang_var = tk.StringVar(value=i18n.LANG)
-        self.chips(c, self.lang_var, list(LANGS.items()), 2)
+        self.chips(c, self.lang_var, list(LANGS.items()), 3)
         self.lang_var.trace_add("write", lambda *_a: self.set_lang(self.lang_var.get()))
+        c = self.card(p, _("Tema da interface"))
+        self.theme_var = tk.StringVar(value=self.ui_theme)
+        self.chips(c, self.theme_var, [(k, _(v)) for k, v in theme.UI_THEMES.items()], 2)
+        self.theme_var.trace_add("write", lambda *_a: self.set_ui_theme(self.theme_var.get()))
 
     # ------------------------------------------------------------ navigation
     def set_preview_only(self, on):

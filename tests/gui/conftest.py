@@ -130,6 +130,8 @@ def pt_lang(settings_file):
     i18n.LANG = "pt"
     if os.path.exists(settings_file):
         os.remove(settings_file)
+    yield
+    theme.apply(theme.DEFAULT_UI_THEME)          # a test that switched to the light theme leaves the default behind
 
 
 @pytest.fixture(autouse=True)
