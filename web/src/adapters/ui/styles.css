@@ -723,3 +723,11 @@ input.text { width: 100%; }
   .pad .key.lit:not(.stick, .trigger) { transform: none; }
   .pad .key.lit .part, .pad .part.key.lit, .pad .fill { filter: none; }
 }
+
+/* 2D / 3D do desenho do controle */
+.view-switch { display: inline-flex; gap: 2px; padding: 3px; margin: 0 auto var(--s3); border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.view-switch button { min-height: 30px; padding: 0 var(--s4); border-color: transparent; background: transparent; color: var(--muted); border-radius: 999px; }
+.view-switch button[aria-pressed='true'] { background: var(--accent); color: var(--accent-fg); }
+.pad3d { width: 100%; max-width: 760px; margin: 0 auto; aspect-ratio: 1.6; cursor: grab; touch-action: none; }
+.pad3d:active { cursor: grabbing; }
+.pad3d canvas { display: block; width: 100% !important; height: auto !important; }
