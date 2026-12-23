@@ -7,7 +7,6 @@ Package layout:
 * :mod:`ultimate2.device`    — :class:`~ultimate2.device.Device`, the transport (read/write/save, theme, slot).
 * :mod:`ultimate2.config`    — the 1592-byte configuration record: decode to a dict, encode back.
 * :mod:`ultimate2.cli`       — the ``u2ctl`` command.
-* :mod:`ultimate2.gui`       — the ``u2gui`` Tk interface.
 """
 
 __version__ = "0.1.0b9"

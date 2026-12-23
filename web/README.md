@@ -9,8 +9,8 @@ flash do controle, conferindo tudo numa releitura.
 ## Por quê
 
 O *8BitDo Ultimate Software* só existe pra Windows e macOS. Pra usar o controle no Linux eu fiz engenharia reversa do
-protocolo e escrevi o [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux) (CLI `u2ctl` e
-interface gráfica `u2gui`, em Python). Esse projeto é a mesma coisa no navegador: nada pra instalar além da regra udev,
+protocolo e escrevi o [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux) (CLI `u2ctl`, em
+Python). Esse projeto é o configurador com tela, no navegador: nada pra instalar além da regra udev,
 e o protocolo é uma porta fiel do código Python.
 
 Sem vínculo com a 8BitDo. O protocolo foi obtido por engenharia reversa pra interoperabilidade.
@@ -186,8 +186,10 @@ giroscópio), padrões de perfil novo do app, info (firmware, beta, PID), tema d
 commit, verificação por releitura, backup `.bin`.
 
 Editável na tela: perfis (criar com os padrões do app, renomear), os 22 botões, zona morta e alcance dos analógicos,
-faixas dos gatilhos, as 8 opções (inverter eixos, trocar analógicos/gatilhos/d-pad, vibração nos gatilhos), tema de LED
-e as cores do tema dynamic.
+faixas dos gatilhos, as 8 opções (inverter eixos, trocar analógicos/gatilhos/d-pad), força da vibração, vibração nos
+gatilhos e a faixa dela, giroscópio (six-axis), tema de LED com as cores do dynamic, do hotwheel e dos 24 LEDs do
+custom, e as macros (só no modo XInput; os passos ficam na flash fora do registro e são gravados e conferidos como no
+`u2ctl apply-macros`).
 
 A tela segue o layout do app desktop: o mesmo desenho do controle (portado do `geometry.py` pra SVG) com legendas
 clicáveis q levam pro campo, um bloco por categoria (Botões, Analógicos, Gatilhos, LEDs, Perfil), abas de perfil no
@@ -195,11 +197,11 @@ topo e uma barra com o número de alterações staged. Tema claro e escuro, segu
 Com alteração staged o navegador pergunta antes de fechar ou recarregar a aba, e dá pra usar tudo pelo teclado (Tab
 mostra o foco, tem link pra pular pro conteúdo e a revisão prende o foco no diálogo).
 
-Não portado (o byte é preservado, só não tem tela): editor de macros, giroscópio (six-axis), força da vibração,
-faixa da vibração dos gatilhos, cores do hotwheel e dos 24 LEDs do custom, troca do `gamepad_mode`. Também ficaram de
-fora: consulta de edição/cor (`81 05`), status do controle atrás do dongle (bateria), polling do perfil ativo, restaurar
-backup (use o `u2ctl restore`), escrita parcial (`changed_span`, aqui grava o registro
-inteiro como o `u2ctl apply`) e interface em inglês.
+Não portado (o byte é preservado, só não tem tela): troca do `gamepad_mode`, combos de botões. Também ficaram de fora:
+consulta de edição/cor (`81 05`), status do controle atrás do dongle (bateria), polling do perfil ativo, restaurar
+backup (use o `u2ctl restore`), escrita parcial (`changed_span`, aqui grava o registro inteiro como o `u2ctl apply`) e
+os outros controles: o Ultimate Bluetooth e o Ultimate 2.4G só entram no modo de configuração com um "toque" de
+vibração pelo `xpad` ou pelo usbfs, q o navegador não tem como mandar (use o `u2ctl`).
 
 ## Limitações conhecidas
 

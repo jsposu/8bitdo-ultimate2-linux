@@ -1,11 +1,20 @@
-"""Brazilian Portuguese (and, from :mod:`.mensagens_es`, Spanish) for ``u2ctl``: its messages stay in English in the code (``u2gui`` matches some of the device
-errors by their words) and are translated when shown, following the system language like ``u2gui`` does."""
+"""Brazilian Portuguese (and, from :mod:`.mensagens_es`, Spanish) for ``u2ctl``: its messages stay in English in the
+code and are translated when shown, following the system language."""
+import os
 import re
 
 from . import mensagens_es
-from .gui.i18n import system_lang
 
 LANG = None                      # None = the system language; tests set "en", "es" or "pt"
+
+
+def system_lang(env=os.environ):
+    """"es" or "pt" when the first non-empty of LANGUAGE/LC_ALL/LC_MESSAGES/LANG is Spanish or Portuguese, else "en"."""
+    for var in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
+        value = env.get(var, "").split(":")[0].lower()
+        if value:
+            return next((code for code in ("es", "pt") if value.startswith(code)), "en")
+    return "en"
 
 EXACT = {
     # parser

@@ -121,3 +121,10 @@ def test_help_is_translated(pt, capsys):
     assert out.startswith("uso: u2ctl") and "mostra esta ajuda e sai" in out and "opções:" in out
     assert "Configura o 8BitDo Ultimate 2 Wireless" in out and "bateria do controle no Bluetooth" in out
     assert argparse._ is mensagens.tr
+
+
+def test_system_lang_reads_the_first_locale_variable_set():
+    assert mensagens.system_lang({}) == "en"
+    assert mensagens.system_lang({"LANGUAGE": "", "LC_ALL": "es_MX.UTF-8"}) == "es"
+    assert mensagens.system_lang({"LANG": "pt_BR.UTF-8"}) == "pt"
+    assert mensagens.system_lang({"LC_MESSAGES": "de_DE"}) == "en"

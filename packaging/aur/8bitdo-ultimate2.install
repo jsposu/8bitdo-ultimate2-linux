@@ -1,5 +1,6 @@
 post_install() {
-  echo "Replug the controller (or run: udevadm trigger) so the udev rule gives you access to it."
+  echo "Replug the controller (or run: udevadm trigger) so the udev rule gives you and Chrome access to it."
+  echo "u2ctl is the command line; the configurator with a screen is https://jsposu.github.io/8bitdo-ultimate2-linux/"
   echo "Ultimate 2.4G on X: systemctl --user enable --now ultimate2-keepalive keeps it connected with no game open."
 }
 

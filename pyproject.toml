@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ultimate2"
 version = "0.1.0b9"
-description = "Open-source Linux configurator for the 8BitDo Ultimate 2 Wireless controller (CLI + GUI)"
+description = "Command-line configurator for the 8BitDo Ultimate 2 Wireless (and Ultimate Bluetooth, Ultimate 2.4G) on Linux"
 readme = "README.md"
 license = { text = "GPL-3.0-or-later" }
 requires-python = ">=3.8"
@@ -16,7 +16,7 @@ classifiers = [
     "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
     "Operating System :: POSIX :: Linux",
     "Topic :: System :: Hardware :: Hardware Drivers",
-    "Environment :: X11 Applications",
+    "Environment :: Console",
 ]
 
 [project.optional-dependencies]
@@ -25,8 +25,6 @@ test = ["pytest", "coverage"]
 [project.scripts]
 u2ctl = "ultimate2.cli:main"
 
-[project.gui-scripts]
-u2gui = "ultimate2.gui.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

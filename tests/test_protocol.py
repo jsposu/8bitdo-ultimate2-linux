@@ -64,3 +64,8 @@ def test_parse_info():
     r = bytearray(64)
     r[18:24] = bytes([0x6E, 0x01, 3, 0, 0x12, 0x60])
     assert p.parse_info(bytes(r)) == {"firmware": 0x16E, "beta": 3, "device_pid": 0x6012}
+
+
+def test_parse_dinput_ignores_other_reports():
+    assert p.parse_dinput(b"\x03" * 20) is None
+    assert p.parse_dinput(b"\x02" + b"\x00" * 11) is None

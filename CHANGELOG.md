@@ -2,6 +2,14 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased (fork)
+
+* The configurator with a screen is now only the web version, on GitHub Pages
+  (<https://jsposu.github.io/8bitdo-ultimate2-linux/>), or self-hosted from `web/`. `u2gui` (Tk), the AppImage and
+  the desktop entries are gone; `u2ctl`, the udev rule and the Ultimate 2.4G keepalive service stay, and the AUR,
+  Debian and Flatpak packages now carry only those.
+* The web gained the Rumble, Gyro and Macros panels.
+
 ## 0.1.0-beta.9 — 2026-12-16
 
 * Macros on the Ultimate 2 (#20): `u2ctl macros` reads them with their steps as JSON and `u2ctl apply-macros` writes
