@@ -5,22 +5,28 @@ import { PIDS, THEMES } from '../../domain/packet'
 import { KEYCODES, defaultSlot } from '../../domain/record'
 import type { BUTTONS } from '../../domain/record'
 import type { ConfigDoc, Slot } from '../../domain/types'
-import { gamepadModeName, profileIndex, profileLabel } from '../../domain/values'
+import { gamepadModeName, profileIndex } from '../../domain/values'
+import type { ProfileIndex } from '../../domain/values'
+import { msg, t, tr } from './i18n'
 import { ICONS } from './icons'
 import type { PanelKey } from './pad-geometry'
 import type { Action, State } from './state'
 
-export const PANELS: [PanelKey, string][] = [['buttons', 'Botões'], ['sticks', 'Analógicos'], ['triggers', 'Gatilhos'], ['leds', 'LEDs'], ['profile', 'Perfil']]
-export const THEME_LABEL: Readonly<Record<number, string>> = { 2: 'Dinâmico', 3: 'Roda', 4: 'Personalizado', 5: 'Desligado' }
-export const themeLabel = (t: number | null) => THEME_LABEL[t ?? -1] ?? 'desconhecido'
+// nomes marcados com msg() ficam em português aqui e passam por t() na hora de mostrar
+export const PANELS: [PanelKey, string][] = [
+  ['buttons', msg('Botões')], ['sticks', msg('Analógicos')], ['triggers', msg('Gatilhos')], ['leds', msg('LEDs')], ['profile', msg('Perfil')],
+]
+export const THEME_LABEL: Readonly<Record<number, string>> = { 2: msg('Dinâmico'), 3: msg('Roda'), 4: msg('Personalizado'), 5: msg('Desligado') }
+export const themeLabel = (theme: number | null) => t(THEME_LABEL[theme ?? -1] ?? msg('desconhecido'))
+export const profileName = (i: ProfileIndex) => t('Perfil {n}', { n: i + 1 })
 export const firmware = ({ info }: Snapshot) => `${(info.firmware / 100).toFixed(2)}${info.beta ? ` beta ${info.beta}` : ''}`
 
 const KEY_NAMES = [...new Set(Object.values(KEYCODES))]
 type Button = (typeof BUTTONS)[number]
 // P1/P2 são as borboletas de trás, P3/P4 os botões pequenos do lado do LB/RB (docs/PROTOCOL.md)
 const GROUPS: [string, Button[]][] = [
-  ['Frente', ['A', 'B', 'X', 'Y']], ['Ombros e gatilhos', ['LB', 'RB', 'LT', 'RT', 'P3', 'P4']], ['D-pad', ['Up', 'Down', 'Left', 'Right']],
-  ['Centro', ['Select', 'Start', 'Star', 'Home']], ['Clique dos analógicos', ['L3', 'R3']], ['Traseiros', ['P1', 'P2']],
+  [msg('Frente'), ['A', 'B', 'X', 'Y']], [msg('Ombros e gatilhos'), ['LB', 'RB', 'LT', 'RT', 'P3', 'P4']], [msg('D-pad'), ['Up', 'Down', 'Left', 'Right']],
+  [msg('Centro'), ['Select', 'Start', 'Star', 'Home']], [msg('Clique dos analógicos'), ['L3', 'R3']], [msg('Traseiros'), ['P1', 'P2']],
 ]
 const ALIAS: Partial<Record<Button, [string, string]>> = { P1: ['PR', 'P1'], P2: ['PL', 'P2'], P3: ['L4', 'P3'], P4: ['R4', 'P4'] }
 const PRESETS = ['#7c3aed', '#ff2d75', '#ff8a00', '#ffd60a', '#30d158', '#00c7be', '#0a84ff', '#ffffff']
@@ -39,12 +45,12 @@ export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
   const slot = doc.slots[n]
   const edit = (fn: (s: Slot) => void) => dispatch({ type: 'edit', fn: (d) => fn(d.slots[n]) })
   const ctx: Ctx = { slot, edit, dirty: (path) => changed.has(`slots/${n}/${path}`) }
-  const title = (PANELS.find(([k]) => k === panel) as [PanelKey, string])[1]
+  const title = t((PANELS.find(([k]) => k === panel) as [PanelKey, string])[1])
   const empty = (
     <div className="empty">
-      <p>Esse perfil tá vazio no controle.</p>
-      <button type="button" className="primary" onClick={() => dispatch({ type: 'edit', fn: (d) => void (d.slots[n] = defaultSlot(d, n, profileLabel(n)).slots[n]) })}>
-        Criar com os padrões do app
+      <p>{t('Esse perfil tá vazio no controle.')}</p>
+      <button type="button" className="primary" onClick={() => dispatch({ type: 'edit', fn: (d) => void (d.slots[n] = defaultSlot(d, n, profileName(n)).slots[n]) })}>
+        {t('Criar com os padrões do app')}
       </button>
     </div>
   )
@@ -58,10 +64,10 @@ export function Editor({ state, dispatch, panel, onPanel, changed }: Props) {
 
   return (
     <>
-      <div className="tiles" role="group" aria-label="Categorias">
+      <div className="tiles" role="group" aria-label={t('Categorias')}>
         {PANELS.map(([key, name]) => (
           <button key={key} type="button" className="tile" aria-pressed={key === panel} onClick={() => onPanel(key)}>
-            {ICONS[key]}<span>{name}</span>
+            {ICONS[key]}<span>{t(name)}</span>
           </button>
         ))}
       </div>
@@ -87,7 +93,7 @@ function Buttons({ slot, edit, dirty }: Ctx) {
     <div className="groups">
       {GROUPS.map(([group, buttons]) => (
         <fieldset key={group} className="card">
-          <legend>{group}</legend>
+          <legend>{t(group)}</legend>
           {buttons.map((b) => {
             const value = slot.mapping[b] as string
             const alias = ALIAS[b]
@@ -122,7 +128,7 @@ function Slider({ id, label, max, value, changed, onChange }: SliderProps) {
     <div className="slider" {...mark(changed)}>
       <label htmlFor={id}>{label}</label>
       <input id={id} type="range" min={0} max={max} value={value} onChange={set} style={{ '--p': `${(Math.min(value, max) / max) * 100}%` } as CSSProperties} />
-      <input type="number" aria-label={`${label} (valor)`} min={0} max={max} value={value} onChange={set} />
+      <input type="number" aria-label={t('{label} (valor)', { label })} min={0} max={max} value={value} onChange={set} />
     </div>
   )
 }
@@ -143,7 +149,7 @@ function Features({ slot, edit, list }: Ctx & { list: [string, string][] }) {
   return (
     <div className="switches">
       {list.map(([f, label]) => (
-        <Switch key={f} label={label} checked={features.includes(f)}
+        <Switch key={f} label={t(label)} checked={features.includes(f)}
           onChange={(on) => edit((s) => void (s.special.features = on ? [...features, f] : features.filter((x) => x !== f)))} />
       ))}
     </div>
@@ -152,15 +158,15 @@ function Features({ slot, edit, list }: Ctx & { list: [string, string][] }) {
 
 function UnknownFeatures({ slot }: Ctx) {
   const features = slot.special.features
-  return Array.isArray(features) ? null : <p className="hint">Opções extras em formato desconhecido ({features}), ficam como estão.</p>
+  return Array.isArray(features) ? null : <p className="hint">{t('Opções extras em formato desconhecido ({features}), ficam como estão.', { features: String(features) })}</p>
 }
 
 type Side = 'left' | 'right'
 type Sec = 'sticks' | 'triggers'
-const SIDES: [Side, string, string][] = [['left', 'L', 'esquerdo'], ['right', 'R', 'direito']]
+const SIDES: [Side, string, string][] = [['left', 'L', msg('Analógico esquerdo')], ['right', 'R', msg('Analógico direito')]]
 const RANGES: Record<Sec, { max: number; unit: string; start: string; end: string; both: [string, string][] }> = {
-  sticks: { max: 128, unit: 'S', start: 'zona morta', end: 'alcance', both: [['swap_sticks', 'Trocar analógicos'], ['swap_LS_dpad', 'Trocar LS com d-pad']] },
-  triggers: { max: 255, unit: 'T', start: 'início', end: 'fim', both: [['swap_triggers', 'Trocar gatilhos'], ['trigger_rumble', 'Vibração nos gatilhos']] },
+  sticks: { max: 128, unit: 'S', start: msg('zona morta'), end: msg('alcance'), both: [['swap_sticks', msg('Trocar analógicos')], ['swap_LS_dpad', msg('Trocar LS com d-pad')]] },
+  triggers: { max: 255, unit: 'T', start: msg('início'), end: msg('fim'), both: [['swap_triggers', msg('Trocar gatilhos')], ['trigger_rumble', msg('Vibração nos gatilhos')]] },
 }
 
 // analógicos e gatilhos têm a mesma forma: início/fim por lado, mais as features dos dois
@@ -175,7 +181,7 @@ function Ranges({ sec, ...ctx }: Ctx & { sec: Sec }) {
         const value = (end: 'start' | 'end') => slot[sec][`${side}_${end}`]
         return (
           <div key={side} className="card">
-            <h3>{sec === 'sticks' ? `Analógico ${name}` : short}</h3>
+            <h3>{sec === 'sticks' ? t(name) : short}</h3>
             {sec === 'sticks' ? (
               <svg className="preview-stick" viewBox="-50 -50 100 100" aria-hidden="true">
                 <circle className="outer" r={46} />
@@ -188,15 +194,15 @@ function Ranges({ sec, ...ctx }: Ctx & { sec: Sec }) {
               </div>
             )}
             {(['start', 'end'] as const).map((end) => (
-              <Slider key={end} id={`${sec}-${side}_${end}`} label={`${short} ${RANGES[sec][end]}`} max={max} value={value(end)}
+              <Slider key={end} id={`${sec}-${side}_${end}`} label={`${short} ${t(RANGES[sec][end])}`} max={max} value={value(end)}
                 changed={dirty(`${sec}/${side}_${end}`)} onChange={(v) => edit((s) => void (s[sec][`${side}_${end}`] = v))} />
             ))}
-            {sec === 'sticks' && <Features {...ctx} list={[[`invert_${short}_X`, `Inverter ${short} X`], [`invert_${short}_Y`, `Inverter ${short} Y`]]} />}
+            {sec === 'sticks' && <Features {...ctx} list={(['X', 'Y'] as const).map((axis) => [`invert_${short}_${axis}`, t('Inverter {axis}', { axis: `${short} ${axis}` })])} />}
           </div>
         )
       })}
       <div className="card wide">
-        <h3>Os dois</h3>
+        <h3>{t('Os dois')}</h3>
         <Features {...ctx} list={both} />
         <UnknownFeatures {...ctx} />
       </div>
@@ -208,23 +214,23 @@ type ColorKey = 'color' | 'bg_color'
 
 function Leds({ slot, edit, dirty, theme, onTheme }: Ctx & { theme: number | null; onTheme: (t: number) => void }) {
   const { color, bg_color: bg } = slot.led_dynamic
-  const fields: [ColorKey, string][] = [['color', 'Cor do efeito'], ['bg_color', 'Fundo do efeito']]
+  const fields: [ColorKey, string][] = [['color', t('Cor do efeito')], ['bg_color', t('Fundo do efeito')]]
   return (
     <div className="cards">
       <fieldset className="card wide">
-        <legend>Tema de LED (global)</legend>
+        <legend>{t('Tema de LED (global)')}</legend>
         <div className="segmented">
-          {Object.keys(THEMES).map(Number).map((t) => (
-            <label key={t}>
-              <input type="radio" name="led-theme" checked={theme === t} onChange={() => onTheme(t)} />
-              <span>{THEME_LABEL[t]}</span>
+          {Object.keys(THEMES).map(Number).map((n) => (
+            <label key={n}>
+              <input type="radio" name="led-theme" checked={theme === n} onChange={() => onTheme(n)} />
+              <span>{themeLabel(n)}</span>
             </label>
           ))}
         </div>
-        <p className="hint">Vale pros três perfis. As cores abaixo são do tema Dinâmico.</p>
+        <p className="hint">{t('Vale pros três perfis. As cores abaixo são do tema Dinâmico.')}</p>
       </fieldset>
       <div className="card">
-        <h3>Dinâmico</h3>
+        <h3>{themeLabel(2)}</h3>
         <div className="led-preview" aria-hidden="true" style={{ '--c': color, '--bg': bg } as CSSProperties}><span /><span /></div>
       </div>
       <div className="card">
@@ -255,29 +261,29 @@ function Profile({ slot, edit, state }: Ctx & { state: State }) {
     <div className="cards">
       {slot.flag === 'enabled' && (
         <div className="card">
-          <label htmlFor="profile-name">Nome do perfil</label>
+          <label htmlFor="profile-name">{t('Nome do perfil')}</label>
           <input id="profile-name" name="profile-name" className="text" autoComplete="off" spellCheck={false} value={slot.name} maxLength={16} onChange={(e) => edit((s) => void (s.name = e.target.value))} />
-          <p className="hint">Até 16 caracteres, aparece no app oficial.</p>
+          <p className="hint">{t('Até 16 caracteres, aparece no app oficial.')}</p>
         </div>
       )}
       <section className="card" aria-labelledby="info-title">
-        <h3 id="info-title">Controle</h3>
+        <h3 id="info-title">{t('Controle')}</h3>
         <dl className="info">
           <dt>Firmware</dt>
           <dd>{firmware(snap)}</dd>
-          <dt>PID reportado</dt>
+          <dt>{t('PID reportado')}</dt>
           <dd translate="no">{`0x${pid.toString(16).padStart(4, '0')} (${PIDS[pid] ?? '?'})`}</dd>
-          <dt>Modo</dt>
-          <dd>{gamepadModeName(read.gamepad_mode)}</dd>
-          <dt>Perfil ativo</dt>
+          <dt>{t('Modo')}</dt>
+          <dd>{tr(gamepadModeName(read.gamepad_mode))}</dd>
+          <dt>{t('Perfil ativo')}</dt>
           <dd>{activeProfile(read)}</dd>
-          <dt>Tema de LED</dt>
+          <dt>{t('Tema de LED')}</dt>
           <dd>{themeLabel(snap.theme)}</dd>
         </dl>
-        {!state.demo && <p className="hint">Enquanto a sessão tá aberta a página fica lendo o joystick (getGamepads) pro firmware atender o canal de config.</p>}
+        {!state.demo && <p className="hint">{t('Enquanto a sessão tá aberta a página fica lendo o joystick (getGamepads) pro firmware atender o canal de config.')}</p>}
       </section>
     </div>
   )
 }
 
-export const activeProfile = (doc: ConfigDoc) => (doc.cur_slot < 3 ? profileLabel(profileIndex(doc.cur_slot)) : 'padrão (sem perfil custom)')
+export const activeProfile = (doc: ConfigDoc) => (doc.cur_slot < 3 ? profileName(profileIndex(doc.cur_slot)) : t('padrão (sem perfil custom)'))

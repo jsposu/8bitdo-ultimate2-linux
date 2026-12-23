@@ -614,3 +614,49 @@ describe('desenho 2D / 3D', () => {
     }
   })
 })
+
+describe('idioma', () => {
+  const pick = () => screen.getByRole('combobox', { name: 'Idioma' })
+
+  it('segue o navegador (português nos testes) e troca pro inglês na hora, lembrando a escolha', async () => {
+    const { user } = await demo()
+    expect(pick()).toHaveValue('pt')
+    expect(document.documentElement.lang).toBe('pt-BR')
+    await user.selectOptions(pick(), 'en')
+    expect(localStorage.getItem('lang')).toBe('en')
+    expect(document.documentElement.lang).toBe('en')
+    expect(document.title).toBe('8BitDo Ultimate 2 in your browser')
+    // o status guardado em português aparece traduzido
+    expect(status()).toHaveTextContent('Settings read from the controller.')
+    expect(tile('Buttons')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Language' })).toHaveValue('en')
+    await user.click(tile('LEDs'))
+    expect(screen.getByRole('radio', { name: 'Wheel' })).toBeInTheDocument()
+  })
+
+  it('espanhol: navegador em es-MX abre em espanhol, inclusive os erros do domain', async () => {
+    Object.defineProperty(navigator, 'languages', { value: ['es-MX', 'es'], configurable: true })
+    try {
+      const { user } = setup()
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('8BitDo Ultimate 2 en el navegador')
+      expect(document.documentElement.lang).toBe('es')
+      await user.click(screen.getByRole('button', { name: 'Abrir modo demo' }))
+      await screen.findByText('Configuración leída del control.')
+      await user.click(tile('Sticks'))
+      const field = screen.getByRole('spinbutton', { name: 'LS zona muerta (valor)' })
+      fireEvent.change(field, { target: { value: '200' } })
+      const pending = screen.getByRole('region', { name: 'Cambios pendientes' })
+      expect(pending).toHaveTextContent('slots/0/sticks/left_start: el stick va de 0 a 128')
+      expect(pending).toHaveTextContent('Corrige el valor para poder guardar.')
+    } finally {
+      Object.defineProperty(navigator, 'languages', { value: ['pt-BR'], configurable: true })
+    }
+  })
+
+  it('a escolha salva vale mais q o navegador', () => {
+    localStorage.setItem('lang', 'en')
+    setup()
+    expect(screen.getByRole('button', { name: 'Open demo mode' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Language' })).toHaveValue('en')
+  })
+})

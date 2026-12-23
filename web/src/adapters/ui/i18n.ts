@@ -1,0 +1,71 @@
+// Idiomas da tela. O texto em português é a chave (igual o app desktop); TEXTS traz inglês e espanhol.
+// Domain e application continuam em português: as mensagens deles passam por tr() só na hora de mostrar.
+import { TEXTS } from './i18n-texts'
+
+export type Lang = 'en' | 'es' | 'pt'
+export const LANGS: readonly [Lang, string][] = [['en', 'English'], ['es', 'Español'], ['pt', 'Português']]
+export const HTML_LANG: Readonly<Record<Lang, string>> = { en: 'en', es: 'es', pt: 'pt-BR' }
+export const LANG_KEY = 'lang'
+
+const COLUMN = { en: 0, es: 1 } as const
+let current: Lang = 'pt'
+
+export const getLang = () => current
+export function setLang(lang: Lang) {
+  current = lang
+}
+
+const isLang = (v: string | null): v is Lang => LANGS.some(([l]) => l === v)
+
+// escolha salva primeiro, depois o idioma do navegador; o resto do mundo cai no inglês
+export function pickLang(saved: string | null, prefs: readonly string[]): Lang {
+  if (isLang(saved)) return saved
+  const match = prefs.map((p) => p.slice(0, 2).toLowerCase()).find(isLang)
+  return match ?? 'en'
+}
+
+// marca um texto pra tradução sem traduzir agora (listas montadas fora do render, status guardado no estado)
+export const msg = (pt: string) => pt
+
+const fill = (text: string, vars?: Readonly<Record<string, string | number>>) =>
+  vars ? text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k])) : text
+
+const lookup = (pt: string): string | undefined => (current === 'pt' ? pt : TEXTS[pt]?.[COLUMN[current]])
+
+export function t(pt: string, vars?: Readonly<Record<string, string | number>>): string {
+  return fill(lookup(pt) ?? pt, vars)
+}
+
+type Pattern = [RegExp, (g: string[]) => string, (g: string[]) => string]
+// mensagens com pedaço variável vindas do domain/application
+const PATTERNS: Pattern[] = [
+  [/^Gravação barrada: (.+)$/, ([p]) => `Write blocked: ${tr(p as string)}`, ([p]) => `Guardado bloqueado: ${tr(p as string)}`],
+  [/^registro tem q ter (\d+) bytes, veio (\d+)$/, ([a, b]) => `the record must be ${a} bytes, got ${b}`, ([a, b]) => `el registro tiene que tener ${a} bytes, llegaron ${b}`],
+  [/^registro com (\d+) bytes, esperado (\d+)$/, ([a, b]) => `record with ${a} bytes, expected ${b}`, ([a, b]) => `registro con ${a} bytes, se esperaban ${b}`],
+  [/^valor não é hex: (.*)$/, ([v]) => `value is not hex: ${v}`, ([v]) => `el valor no es hex: ${v}`],
+  [/^fora da faixa 0\.\.(\d+): (.*)$/, ([m, v]) => `out of range 0..${m}: ${v}`, ([m, v]) => `fuera del rango 0..${m}: ${v}`],
+  [/^float inválido: (.*)$/, ([v]) => `invalid float: ${v}`, ([v]) => `float inválido: ${v}`],
+  [/^perfil (\d+) não existe, só 1 a 3$/, ([n]) => `profile ${n} does not exist, only 1 to 3`, ([n]) => `el perfil ${n} no existe, solo del 1 al 3`],
+  [/^tema de LED (\d+) não existe$/, ([n]) => `LED theme ${n} does not exist`, ([n]) => `el tema de LED ${n} no existe`],
+  [/^(\S+): analógico vai de 0 a 128$/, ([p]) => `${p}: sticks go from 0 to 128`, ([p]) => `${p}: el stick va de 0 a 128`],
+  [/^(\S+): gatilho vai de 0 a 255$/, ([p]) => `${p}: triggers go from 0 to 255`, ([p]) => `${p}: el gatillo va de 0 a 255`],
+  [/^(\S+): função desconhecida$/, ([p]) => `${p}: unknown function`, ([p]) => `${p}: función desconocida`],
+  [/^(\S+): cor tem q ser #rrggbb$/, ([p]) => `${p}: the color must be #rrggbb`, ([p]) => `${p}: el color tiene que ser #rrggbb`],
+  [/^desconhecido \((.*)\)$/, ([v]) => `unknown (${v})`, ([v]) => `desconocido (${v})`],
+]
+
+function line(text: string): string {
+  if (current === 'pt') return text
+  const exact = lookup(text)
+  if (exact !== undefined) return exact
+  for (const [re, en, es] of PATTERNS) {
+    const m = re.exec(text)
+    if (m) return (current === 'en' ? en : es)(m.slice(1))
+  }
+  return text
+}
+
+// mensagem pronta em português (status, erro, problema de validação), uma por linha
+export function tr(text: string): string {
+  return text.split('\n').map(line).join('\n')
+}

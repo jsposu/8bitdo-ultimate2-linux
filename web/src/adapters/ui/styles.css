@@ -210,8 +210,10 @@ main {
 
 .icon-btn { min-height: 38px; width: 38px; padding: 0; border-radius: 50%; background: transparent; border-color: transparent; color: var(--muted); }
 .icon-btn:hover:not(:disabled) { color: var(--fg); }
-.theme-toggle { margin-left: auto; }
-.profiles + .theme-toggle { margin-left: 0; }
+/* idioma e tema ficam juntos na ponta direita */
+.lang-pick { width: auto; margin-left: auto; min-height: 36px; background-color: transparent; border-color: transparent; color: var(--muted); }
+.lang-pick:hover { color: var(--fg); background-color: var(--surface); }
+.profiles + .lang-pick { margin-left: 0; }
 
 .demo {
   display: flex;
@@ -694,7 +696,11 @@ input.text { width: 100%; }
   .topbar { flex-wrap: wrap; padding: var(--s2) var(--s4); }
   .profiles { order: 3; width: 100%; margin: 0; justify-content: center; }
   .profiles button { flex: 1; }
-  .profiles + .theme-toggle { margin-left: auto; }
+  .profiles + .lang-pick { margin-left: auto; }
+  /* idioma e tema cabem na mesma linha da marca */
+  .topbar { gap: var(--s2); }
+  .lang-pick { padding-left: var(--s2); padding-right: 28px; background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%; }
+  .brand .tag { display: none; }
   .tiles { gap: var(--s2); }
   .tile { min-height: 80px; font-size: 0.74rem; border-radius: var(--r); }
   .tile .icon { width: 26px; height: 26px; }

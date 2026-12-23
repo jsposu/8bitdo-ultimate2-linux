@@ -1,11 +1,13 @@
 // Confirmação explícita: lista cada campo q vai mudar (antes -> depois) antes de qualquer escrita.
 import type { Plan } from '../../application/config-session'
 import type { ConfigDoc } from '../../domain/types'
-import { themeLabel } from './Editor'
+import { profileName, themeLabel } from './Editor'
+import { t } from './i18n'
+import type { ProfileIndex } from '../../domain/values'
 import { ICONS } from './icons'
 
 const at = (doc: unknown, path: string) => String(path.split('/').reduce((n, k) => (n as Record<string, unknown>)[k], doc))
-const label = (path: string) => path.replace(/^slots\/(\d)\//, (_, i: string) => `Perfil ${Number(i) + 1} · `)
+const label = (path: string) => path.replace(/^slots\/(\d)\//, (_, i: string) => `${profileName(Number(i) as ProfileIndex)} · `)
 
 interface Props {
   plan: Plan
@@ -32,16 +34,16 @@ export function Review({ plan, doc, theme, onConfirm, onCancel }: Props) {
         onKeyDown={(e) => e.key === 'Escape' && onCancel()}>
         <div className="dialog-head">
           {ICONS.alert}
-          <h2 id="review-title">Confirmar gravação</h2>
+          <h2 id="review-title">{t('Confirmar gravação')}</h2>
         </div>
-        <p id="review-text">Isso grava no controle e salva na flash. Depois a página relê tudo pra conferir.</p>
+        <p id="review-text">{t('Isso grava no controle e salva na flash. Depois a página relê tudo pra conferir.')}</p>
         <ul className="changes">
           {plan.changed.map((p) => <Change key={p} what={label(p)} before={at(before, p)} after={at(doc, p)} />)}
-          {plan.theme !== null && <Change what="Tema de LED" before={themeLabel(theme)} after={themeLabel(plan.theme)} />}
+          {plan.theme !== null && <Change what={t('Tema de LED')} before={themeLabel(theme)} after={themeLabel(plan.theme)} />}
         </ul>
         <div className="dialog-actions">
-          <button type="button" autoFocus onClick={onCancel}>Cancelar</button>
-          <button type="button" className="primary" onClick={onConfirm}>Gravar no controle</button>
+          <button type="button" autoFocus onClick={onCancel}>{t('Cancelar')}</button>
+          <button type="button" className="primary" onClick={onConfirm}>{t('Gravar no controle')}</button>
         </div>
       </div>
     </div>
