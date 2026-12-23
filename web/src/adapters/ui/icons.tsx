@@ -20,6 +20,7 @@ export const ICONS = {
   ),
   rumble: <Icon><rect x={-5} y={-11} width={10} height={22} rx={3} /><path d="M-10 -6v12M10 -6v12M-14 -3v6M14 -3v6" /></Icon>,
   gyro: <Icon><circle r={4} /><ellipse rx={13} ry={5} /><ellipse rx={5} ry={13} /></Icon>,
+  macros: <Icon><rect x={-12} y={-9} width={24} height={18} rx={4} /><path d="M-6 -2v4M-8 0h4M4 -1v.5M7 1v.5" /></Icon>,
   profile: <Icon><circle cy={-8} r={5} /><path d="M-11 10A11 11 0 0 1 11 10" /></Icon>,
   theme: <Icon box="0 0 24 24"><circle cx={12} cy={12} r={8.5} /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" /></Icon>,
   download: <Icon box="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></Icon>,

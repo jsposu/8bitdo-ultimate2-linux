@@ -179,6 +179,30 @@ export const UI: Readonly<Record<string, Row>> = {
   'Ajustes': ['Settings', 'Ajustes'],
   'Sensibilidade': ['Sensitivity', 'Sensibilidad'],
   'Compensação de zona morta': ['Dead zone compensation', 'Compensación de zona muerta'],
+  // macros
+  'Macros': ['Macros', 'Macros'],
+  'Gravando as macros, salvando na flash e conferindo…': ['Writing the macros, saving to flash and checking…', 'Guardando las macros, grabando en la flash y verificando…'],
+  'Adicionar passo': ['Add step', 'Agregar paso'],
+  'Apagar macro': ['Delete macro', 'Borrar macro'],
+  'As macros por enquanto só funcionam no modo XInput: troque o controle pro XInput.': ['Macros only work in XInput mode for now: switch the controller to XInput.', 'Por ahora las macros solo funcionan en modo XInput: cambia el control a XInput.'],
+  'Botão de disparo': ['Trigger button', 'Botón que la dispara'],
+  'Cada perfil tem até 4 macros. Apertar o botão de disparo toca os passos em ordem; cada passo segura os botões marcados pelo tempo dele.': ['Each profile has up to 4 macros. Pressing the trigger button plays the steps in order; each step holds the ticked buttons for its time.', 'Cada perfil tiene hasta 4 macros. Al presionar el botón que la dispara se reproducen los pasos en orden; cada paso mantiene los botones marcados durante su tiempo.'],
+  'Criar macro': ['Create macro', 'Crear macro'],
+  'Gravar direto no controle?': ['Write straight to the controller?', '¿Guardar directo en el control?'],
+  'Gravar macros': ['Write macros', 'Guardar macros'],
+  'Grave ou descarte as outras mudanças antes: gravar macros regrava a configuração.': ['Write or discard the other changes first: writing macros rewrites the configuration.', 'Guarda o descarta los otros cambios antes: guardar macros vuelve a escribir la configuración.'],
+  'Lendo as macros do controle…': ['Reading the macros from the controller…', 'Leyendo las macros del control…'],
+  'Macro {n}': ['Macro {n}', 'Macro {n}'],
+  '{n} macro mudada': ['{n} macro changed', '{n} macro cambiada'],
+  '{n} macros mudadas': ['{n} macros changed', '{n} macros cambiadas'],
+  'Nome': ['Name', 'Nombre'],
+  'Passo {n}': ['Step {n}', 'Paso {n}'],
+  'Passo {n}: botões': ['Step {n}: buttons', 'Paso {n}: botones'],
+  'Passo {n}: duração (ms)': ['Step {n}: duration (ms)', 'Paso {n}: duración (ms)'],
+  'Pausa entre repetições (ms)': ['Pause between repeats (ms)', 'Pausa entre repeticiones (ms)'],
+  'Repetições': ['Repeats', 'Repeticiones'],
+  'Repetir até apertar de novo': ['Repeat until pressed again', 'Repetir hasta presionar de nuevo'],
+  'Tirar o passo {n}': ['Remove step {n}', 'Quitar el paso {n}'],
 }
 
 // mensagens fixas q chegam do domain/application/adapters via Error.message
@@ -188,6 +212,11 @@ export const DOMAIN: Readonly<Record<string, Row>> = {
     'No se pudo abrir el canal de configuración del control. En Linux Chrome necesita la regla udev 70-8bitdo-u2.rules para abrir el hidraw.',
   ],
   'plano sem confirmação, nada foi gravado': ['plan not confirmed, nothing was written', 'plan sin confirmar, no se guardó nada'],
+  'Conferência falhou: o controle devolveu outra configuração.': [
+    'Check failed: the controller gave back a different configuration.',
+    'La verificación falló: el control devolvió otra configuración.',
+  ],
+  'o controle não confirmou o apagamento da macro': ['the controller did not confirm erasing the macro', 'el control no confirmó el borrado de la macro'],
   'Conferência falhou: o controle devolveu outra configuração. O tema não foi mexido.': [
     'Check failed: the controller returned different settings. The theme was not touched.',
     'La comprobación falló: el control devolvió otra configuración. El tema no se tocó.',

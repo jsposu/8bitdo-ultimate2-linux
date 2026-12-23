@@ -11,6 +11,7 @@ import type { Lang } from './i18n'
 import { ICONS } from './icons'
 import { LivePad } from './Pad'
 import type { Callout, PanelKey } from './pad-geometry'
+import type { MacroIo } from './Macros'
 import { Review } from './Review'
 import { initial, reducer } from './state'
 import type { Wiring } from './wiring'
@@ -150,6 +151,18 @@ export function App({ wiring }: { wiring: Wiring }) {
     dispatch({ type: 'written', ...out })
   })
 
+  // macros gravam por conta própria (a flash delas fica fora do registro) e devolvem o registro novo
+  const macroIo: MacroIo = {
+    read: () => (session as ConfigSession).readMacros((snap as Snapshot).record),
+    write: (entries) => run(msg('Gravando as macros, salvando na flash e conferindo…'), async () => {
+      const record = await (session as ConfigSession).writeMacros((snap as Snapshot).record, entries)
+      dispatch({ type: 'written', record, theme: (snap as Snapshot).theme })
+    }),
+    blocked: false,
+    busy,
+    version: snap?.record,
+  }
+
   const disconnect = () => run(msg('Desconectando…'), async () => {
     await (session as ConfigSession).disconnect()
     setSession(null)
@@ -234,7 +247,7 @@ export function App({ wiring }: { wiring: Wiring }) {
                 <span>{s.demo ? t('Controle simulado') : t('Conectado via WebHID')}</span>
               </p>
             </section>
-            <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} />
+            <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} macroIo={{ ...macroIo, blocked: unsaved }} />
           </>
         )}
         <p className="site-links">

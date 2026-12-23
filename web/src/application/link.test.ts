@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ControllerLink, NoAnswerError, RETRIES } from './link'
 import { DemoTransport } from '../adapters/demo'
 import type { ReportChannel } from './ports'
-import { CFG_SIZE, CHUNK, CMD_COMMIT, CMD_GET_THEME, CMD_INFO, CMD_READ, CMD_REPORT, CMD_WRITE, REPORT_SIZE } from '../domain/packet'
+import { CFG_SIZE, CHUNK, CMD_COMMIT, CMD_GET_THEME, CMD_INFO, CMD_MACRO_ERASE, CMD_MACRO_READ, CMD_MACRO_WRITE, CMD_READ, CMD_REPORT, CMD_WRITE, REPORT_SIZE } from '../domain/packet'
 
 // timeouts curtos pros caminhos de falha (o equivalente do fixture `fast` do test_device.py)
 const FAST = { timeoutMs: 15, commitTimeoutMs: 15, settleMs: 0 }
@@ -156,5 +156,38 @@ describe('ControllerLink com transporte quebrado', () => {
   it('erro no envio sobe pra quem chamou', async () => {
     const t: ReportChannel = { kind: 'webhid', open: async () => {}, close: async () => {}, onReport: () => () => {}, send: () => Promise.reject(new Error('desconectado')) }
     await expect(new ControllerLink(t, FAST).getTheme()).rejects.toThrow('desconectado')
+  })
+})
+
+describe('ControllerLink: macros', () => {
+  const steps = Uint8Array.from({ length: 50 }, (_, i) => i)
+
+  it('apaga os 4 KB, grava em pedaços de 32 completando com 0xFF, salva e lê de volta', async () => {
+    const { t, dev } = setup()
+    t.macros(3, 1).fill(0, 2 * 4096, 3 * 4096)          // lixo de uma macro antiga
+    await dev.writeMacro(3, 1, 2, steps)
+    const area = t.macros(3, 1)
+    expect(area.subarray(8192, 8192 + 50)).toEqual(steps)
+    expect(area.subarray(8192 + 50, 3 * 4096).every((b) => b === 0xff)).toBe(true)
+    const cmds = t.log.map(([cmd]) => cmd)
+    expect(cmds).toEqual([CMD_REPORT, CMD_MACRO_ERASE, CMD_MACRO_WRITE, CMD_MACRO_WRITE, CMD_COMMIT, CMD_REPORT])
+    expect(t.log.filter(([cmd]) => cmd === CMD_MACRO_WRITE).map(([, sub, len, off]) => [sub, len, off])).toEqual([[0x301, 32, 8192], [0x301, 32, 8224]])
+    t.log.length = 0
+    expect(await dev.readMacro(3, 1, 2, 50)).toEqual(steps)
+    expect(t.log.map(([cmd, , len, off]) => [cmd, len, off])).toEqual([[CMD_MACRO_READ, 32, 8192], [CMD_MACRO_READ, 18, 8224]])
+  })
+
+  it('sem resposta do apagamento não grava nada', async () => {
+    const { t, dev } = setup()
+    t.silent.add(CMD_MACRO_ERASE)
+    await expect(dev.writeMacro(0, 0, 0, steps)).rejects.toThrow('o controle não confirmou o apagamento da macro')
+    expect(t.log.some(([cmd]) => cmd === CMD_MACRO_WRITE)).toBe(false)
+    expect(t.log.at(-1)?.[0]).toBe(CMD_REPORT)
+  })
+
+  it('passos maiores q a área da macro nem saem', async () => {
+    const { t, dev } = setup()
+    await expect(dev.writeMacro(0, 0, 0, new Uint8Array(4097))).rejects.toThrow('passos demais: 4097 bytes, cabem 4096')
+    expect(t.log).toEqual([])
   })
 })

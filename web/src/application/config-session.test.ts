@@ -6,7 +6,8 @@ import { NoAnswerError } from './link'
 import { DemoTransport } from '../adapters/demo'
 import { ConfigRecord } from '../domain/config-record'
 import { InvariantError } from '../domain/values'
-import { CMD_SET_THEME, CMD_WRITE } from '../domain/packet'
+import { CMD_MACRO_ERASE, CMD_SET_THEME, CMD_WRITE } from '../domain/packet'
+import type { Macro, Step } from '../domain/macros'
 import { IDLE } from '../domain/live-input'
 import type { LiveInput } from '../domain/live-input'
 
@@ -182,5 +183,65 @@ describe('Input ao vivo', () => {
     expect(new ConfigSession(t, drain, FAST).onInput((i) => seen.push(i))).toBe(off)
     push({ ...IDLE, pressed: ['A'] })
     expect(seen).toEqual([{ ...IDLE, pressed: ['A'] }])
+  })
+})
+
+describe('Macros', () => {
+  const steps: Step[] = [{ ms: 50, buttons: ['A'], ls: [127, 127], rs: [127, 127] }, { ms: 80, buttons: ['B', 'RT'], ls: [0, 127], rs: [127, 255] }]
+  const entry: Macro = { slot: 0, macro: 1, name: 'Combo', trigger: 'P1', cycles: 'loop', interval_ms: 20, steps }
+
+  it('grava passos e registro, confere e lê de volta igual', async () => {
+    const { t, s, snap } = await connected()
+    expect(await s.readMacros(snap.record)).toEqual([])
+    const record = await s.writeMacros(snap.record, [entry])
+    expect(record.equals(ConfigRecord.fromBytes(t.cfg))).toBe(true)
+    expect(record.toDoc().slots[0].macros.total_cnt).toBe(2)
+    expect(await s.readMacros(record)).toEqual([entry])
+    // nada pra esconder na primeira vez: só um CMD_WRITE do registro, depois dos passos
+    const cmds = t.log.map(([cmd]) => cmd)
+    expect(cmds.indexOf(CMD_MACRO_ERASE)).toBeLessThan(cmds.indexOf(CMD_WRITE))
+  })
+
+  it('trocar uma macro q já existe esconde ela antes de mexer nos passos; passos vazios apagam', async () => {
+    const { t, s, snap } = await connected()
+    const first = await s.writeMacros(snap.record, [entry])
+    t.log.length = 0
+    const second = await s.writeMacros(first, [{ ...entry, steps: [steps[0] as Step] }])
+    const cmds = t.log.map(([cmd]) => cmd)
+    expect(cmds.indexOf(CMD_WRITE)).toBeLessThan(cmds.indexOf(CMD_MACRO_ERASE))
+    expect((await s.readMacros(second))[0]?.steps).toEqual([steps[0]])
+    const gone = await s.writeMacros(second, [{ ...entry, steps: [] }])
+    expect(await s.readMacros(gone)).toEqual([])
+  })
+
+  it('passos q voltam diferentes param antes de gravar o registro', async () => {
+    const { t, s, snap } = await connected()
+    t.macros = () => new Uint8Array(4 * 4096).fill(0xff)   // a flash não guarda nada
+    await expect(s.writeMacros(snap.record, [entry])).rejects.toThrow('Conferência falhou: os passos da macro 2 do perfil 1 voltaram diferentes.')
+    expect(t.log.some(([cmd]) => cmd === CMD_WRITE)).toBe(false)
+  })
+
+  it('registro q volta diferente é erro de conferência', async () => {
+    const { t, s, snap } = await connected()
+    t.corruptCommit = true
+    await expect(s.writeMacros(snap.record, [entry])).rejects.toThrow(VerifyError)
+  })
+
+  it('fora do XInput não lê nem grava', async () => {
+    const { s, snap } = await connected()
+    const doc = snap.record.toDoc()
+    doc.gamepad_mode = 0
+    const switchMode = snap.record.withChanges(doc).next
+    await expect(s.readMacros(switchMode)).rejects.toThrow('só funcionam no modo XInput')
+    await expect(s.writeMacros(switchMode, [entry])).rejects.toThrow(InvariantError)
+  })
+})
+
+describe('Macros: nada a gravar', () => {
+  it('apagar uma macro q nem existe não escreve no controle', async () => {
+    const { t, s, snap } = await connected()
+    const record = await s.writeMacros(snap.record, [{ slot: 0, macro: 3, name: '', trigger: 'A', cycles: 1, interval_ms: 0, steps: [] }])
+    expect(record.equals(snap.record)).toBe(true)
+    expect(t.log.some(([cmd]) => cmd === CMD_WRITE)).toBe(false)
   })
 })

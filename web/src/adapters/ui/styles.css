@@ -742,3 +742,32 @@ input.text { width: 100%; }
 /* rodapé da página: atalho pra ferramenta oficial de firmware */
 .site-links { max-width: 1000px; margin: var(--s6) auto 0; padding: 0 var(--s4); text-align: center; font-size: 0.88rem; color: var(--muted); }
 .site-links a { color: var(--accent-text); font-weight: 600; text-underline-offset: 3px; }
+
+/* macros: um cartão por macro, passos numa lista com os botões em chips */
+.macros > .hint { margin-bottom: var(--s4); }
+.macro .field { display: grid; gap: var(--s1); margin-bottom: var(--s3); }
+.macro .field label { color: var(--muted); font-size: 0.875rem; }
+.macro .field input, .macro .field select { width: 100%; }
+.macro .switch { margin-bottom: var(--s3); }
+.steps { list-style: none; margin: var(--s3) 0; padding: 0; display: grid; gap: var(--s2); }
+.steps li { border: 1px solid var(--line); border-radius: var(--r); padding: var(--s2) var(--s3); background: var(--surface-2); }
+.step-head { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); }
+.step-head > span { font-weight: 600; margin-right: auto; }
+.step-head input { width: 6rem; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.chips label { position: relative; }
+.chips input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.chips span { display: block; padding: 2px var(--s2); border: 1px solid var(--line); border-radius: 999px; font-size: 0.8125rem; color: var(--muted); }
+.chips input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.chips input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.macro-buttons { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.macro-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-top: var(--s4); padding: var(--s3) var(--s4); border: 1px solid var(--accent); border-radius: var(--r); }
+.macro-actions p { margin: 0 auto 0 0; display: grid; }
+.macro-actions small { color: var(--muted); }
+.macro-actions[data-problem] { border-color: var(--error); background: var(--error-soft); }
+.macro-actions[data-problem] p { color: var(--error); }
+fieldset:disabled { opacity: 0.55; }
+.macros .cards { align-items: start; }
+.macro[data-changed] > label::after { display: none; }
+.macro[data-changed] > legend { color: var(--accent-text); }
+.macro[data-changed] > legend::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: var(--s2); border-radius: 50%; background: var(--accent); vertical-align: middle; }
