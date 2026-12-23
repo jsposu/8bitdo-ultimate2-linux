@@ -9,6 +9,7 @@ import { DemoTransport, demoRecord } from '../demo'
 import { decode, encode } from '../../domain/record'
 import { CMD_GET_THEME, CMD_MACRO_READ, CMD_WRITE } from '../../domain/packet'
 import { IDLE } from '../../domain/live-input'
+import { LED_OFF } from './Pad'
 import type { LiveInput } from '../../domain/live-input'
 
 const FAST = { timeoutMs: 15, commitTimeoutMs: 15, settleMs: 0 }
@@ -22,8 +23,8 @@ function setup(over: Partial<Wiring> = {}, t = new DemoTransport()) {
     ...over,
   }
   const user = userEvent.setup()
-  render(<App wiring={wiring} />)
-  return { t, user }
+  const { unmount } = render(<App wiring={wiring} />)
+  return { t, user, unmount }
 }
 
 async function demo(t = new DemoTransport()) {
@@ -728,7 +729,9 @@ describe('idioma', () => {
 describe('anéis de LED e rodapé', () => {
   const frames: FrameRequestCallback[] = []
   const step = (now: number) => act(() => frames.splice(0).forEach((cb) => cb(now)))
-  const leds = () => [...document.querySelectorAll<SVGPathElement>('svg.pad path.led')]
+  const rings = () => [...document.querySelectorAll<HTMLElement>('.ring-light')]
+  const ring = (i: number) => (rings()[i] as HTMLElement).style.getPropertyValue('--ring')
+  const colors = (i: number) => ring(i).match(/#[0-9a-f]{6}/g) ?? []
 
   afterEach(() => void frames.splice(0))
 
@@ -736,23 +739,52 @@ describe('anéis de LED e rodapé', () => {
     vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb))
     vi.stubGlobal('cancelAnimationFrame', vi.fn())
     const { user } = setup()
-    expect(leds()).toHaveLength(24)
+    expect(rings()).toHaveLength(2)
     step(1000)
-    expect(leds()[0]?.style.stroke).toMatch(/^(#|rgb)/)
+    // um aro inteiro: 12 LEDs em degradê cônico, fechando no 1º de novo
+    expect(ring(0)).toMatch(/^conic-gradient\(#[0-9a-f]{6} 0deg, .* 360deg\)$/)
+    expect(colors(0)).toHaveLength(13)
+    expect(colors(0)[12]).toBe(colors(0)[0])
     // menos de um quadro depois não repinta
-    const before = leds()[5]?.style.stroke
+    const before = ring(1)
     step(1010)
-    expect(leds()[5]?.style.stroke).toBe(before)
+    expect(ring(1)).toBe(before)
     await user.click(screen.getByRole('button', { name: 'Abrir modo demo' }))
     await screen.findByText('Configuração lida do controle.')
     await user.click(tile('LEDs'))
     await user.click(screen.getByLabelText('Desligado'))
     step(2000)
-    expect(leds().every((l) => l.classList.contains('off'))).toBe(true)
+    expect(new Set([...colors(0), ...colors(1)])).toEqual(new Set([LED_OFF]))
     await user.click(screen.getByLabelText('Personalizado'))
     step(3000)
-    expect(leds()[0]?.classList.contains('off')).toBe(false)
-    expect(leds()[0]?.style.stroke).toMatch(/126, 50, 0|#7e3200/)
+    expect(colors(0)[0]).toBe('#7e3200')
+    // cor parada: o quadro seguinte não escreve nada no DOM
+    const set = vi.spyOn((rings()[0] as HTMLElement).style, 'setProperty')
+    step(4000)
+    expect(set).not.toHaveBeenCalled()
+  })
+
+  it('fora da tela os anéis param de repintar', () => {
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb))
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    const watched: IntersectionObserverCallback[] = []
+    const disconnect = vi.fn()
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(cb: IntersectionObserverCallback) { watched.push(cb) }
+      observe() {}
+      disconnect = disconnect
+    })
+    const { unmount } = setup()
+    const say = (isIntersecting: boolean) =>
+      act(() => watched.forEach((cb) => cb([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver)))
+    say(false)
+    step(1000)
+    expect(ring(0)).toBe('')
+    say(true)
+    step(1100)
+    expect(ring(0)).toMatch(/^conic-gradient/)
+    unmount()
+    expect(disconnect).toHaveBeenCalled()
   })
 
   it('link pra ferramenta oficial de firmware, em outra aba', async () => {

@@ -1,7 +1,7 @@
 // O controle de frente, com a forma do de verdade (as coordenadas do gui/geometry.py) em preto fosco com luz e sombra.
 // Com onJump ganha as legendas, cada uma leva pro campo dela. Com input acende o q tá apertado; com onPress (demo)
 // o ponteiro aperta. Os anéis de LED em volta dos analógicos animam sozinhos com as cores de `leds`.
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, RefObject } from 'react'
 import { IDLE } from '../../domain/live-input'
 import type { LiveInput } from '../../domain/live-input'
@@ -21,9 +21,12 @@ const TALL = H + 8
 const EDGE = OX - 14
 // quanto o miolo do analógico anda com o eixo no fim, em unidades do desenho
 const THROW = 8
-// anel de LED: raio no meio da faixa e meia abertura de cada um dos 12 segmentos, em graus
-const RING_R = 42
-const SEG_HALF = 12
+// anel de luz: lado da caixa (unidades do desenho) com o anel inteiro e o brilho dele; a faixa em si fica no raio ~42
+const RING_BOX = 116
+// sulco do difusor, por baixo da luz: aparece quando o LED tá apagado
+const PIPE_R = 42.5
+// LED apagado: o difusor fosco, quase o preto do corpo
+export const LED_OFF = '#161616'
 // ~30 quadros por segundo bastam pros efeitos do firmware
 export const LED_FRAME_MS = 33
 
@@ -43,16 +46,13 @@ interface Live {
   onPress?: (part: PadPart | null) => void
 }
 
-// segmento i do anel (0 em cima, sentido horário)
-function segment(cx: number, cy: number, i: number): string {
-  const p = (deg: number) => {
-    const a = (deg * Math.PI) / 180
-    return `${(cx + RING_R * Math.sin(a)).toFixed(2)} ${(cy - RING_R * Math.cos(a)).toFixed(2)}`
-  }
-  return `M${p(i * 30 - SEG_HALF)}A${RING_R} ${RING_R} 0 0 1 ${p(i * 30 + SEG_HALF)}`
+// os 12 LEDs de um anel (a partir de `first`) num degradê cônico: 0 em cima, sentido horário, e a luz de um LED
+// se mistura com a do vizinho como no difusor de verdade, sem buraco entre eles
+export function ringGradient(colors: readonly (string | null)[], first: number): string {
+  const at = (n: number) => colors[first + (n % 12)] ?? LED_OFF
+  const stops = Array.from({ length: 13 }, (_, n) => `${at(n)} ${n * 30}deg`)
+  return `conic-gradient(${stops.join(', ')})`
 }
-
-const RING = Array.from({ length: 12 }, (_, i) => i)
 
 function Defs() {
   return (
@@ -88,14 +88,12 @@ function Defs() {
         <stop offset="0" stopColor="#262626" />
         <stop offset="1" stopColor="#0c0c0c" />
       </radialGradient>
-      <filter id="pad-glow" x="-50%" y="-50%" width="200%" height="200%">
-        <feGaussianBlur stdDeviation="2.6" />
-      </filter>
     </defs>
   )
 }
 
-function Drawing({ input, held, onPress }: Live) {
+// memo: editar um campo re-renderiza a página, mas o desenho só muda com o q tá apertado
+const Drawing = memo(function Drawing({ input, held, onPress }: Live) {
   const on = (p: PadPart) => p === held || (input.pressed as readonly PadPart[]).includes(p)
   const key = (p: PadPart, lit: boolean, cls = '') => ({
     'data-part': p,
@@ -131,10 +129,7 @@ function Drawing({ input, held, onPress }: Live) {
         const [dx, dy] = i ? input.right : input.left
         return (
           <g key={x} {...key(part, on(part) || dx !== 0 || dy !== 0, 'stick')}>
-            <g className="ring" aria-hidden="true">
-              {RING.map((n) => <path key={`g${n}`} className="led-glow" data-led={i * 12 + n} d={segment(x, y, n)} />)}
-              {RING.map((n) => <path key={n} className="led" data-led={i * 12 + n} d={segment(x, y, n)} />)}
-            </g>
+            <circle className="pipe" cx={x} cy={y} r={PIPE_R} />
             <circle className="well" cx={x} cy={y} r={36} />
             <g className="thumb" style={{ transform: `translate(${dx * THROW}px, ${dy * THROW}px)` }}>
               <circle className="cap" cx={x} cy={y} r={30} />
@@ -170,57 +165,83 @@ function Drawing({ input, held, onPress }: Live) {
       {SHOULDER_TEXT.map(([x, y, label]) => <text key={label} x={x} y={y} className="mini label">{label}</text>)}
     </g>
   )
+})
+
+const pct = (v: number, of: number) => `${(v / of) * 100}%`
+
+// a luz dos anéis fica fora do SVG, numa camada só dela: trocar a cor repinta só o anel, não o controle inteiro
+// (com os filtros de sombra do corpo isso pesava a cada quadro). x0/width: a parte do desenho q o SVG mostra
+function Rings({ x0, width }: { x0: number; width: number }) {
+  return STICKS.map(([x, y], i) => (
+    <div key={x} className="ring-light" data-ring={i} aria-hidden="true"
+      style={{ left: pct(x + OX - x0 - RING_BOX / 2, width), top: pct(y - TOP - RING_BOX / 2, TALL), width: pct(RING_BOX, width) }}>
+      <span className="ring-glow" />
+      <span className="ring-band" />
+    </div>
+  ))
 }
 
-// anima os 48 traços do anel (24 LEDs com o brilho por baixo) direto no DOM: nada de render do React por quadro
-function useLeds(svg: RefObject<SVGSVGElement | null>, leds: LedSource) {
+// anima os dois anéis direto no DOM, sem render do React por quadro. Só escreve quando a cor muda (tema fixo ou
+// personalizado não custa nada depois do 1º quadro) e para enquanto o controle tá fora da tela
+function useLeds(box: RefObject<HTMLDivElement | null>, leds: LedSource) {
   const latest = useRef(leds)
   useEffect(() => {
     latest.current = leds
   })
   useEffect(() => {
-    const segs = [...(svg.current as SVGSVGElement).querySelectorAll<SVGPathElement>('[data-led]')]
+    const root = box.current as HTMLDivElement
+    const rings = [...root.querySelectorAll<HTMLElement>('.ring-light')]
+    const drawn = rings.map(() => '')
+    let visible = true
+    const seen = typeof IntersectionObserver === 'function'
+      ? new IntersectionObserver((entries) => entries.forEach((e) => (visible = e.isIntersecting)))
+      : null
+    seen?.observe(root)
     let frame = 0
     let last = -Infinity
     const tick = (now: number) => {
-      if (now - last >= LED_FRAME_MS) {
-        last = now
-        const colors = latest.current(now / 1000)
-        for (const s of segs) {
-          const c = colors[Number(s.dataset.led)] ?? null
-          s.style.stroke = c ?? ''
-          s.classList.toggle('off', c === null)
-        }
-      }
       frame = requestAnimationFrame(tick)
+      if (!visible || now - last < LED_FRAME_MS) return
+      last = now
+      const colors = latest.current(now / 1000)
+      rings.forEach((ring, i) => {
+        const g = ringGradient(colors, i * 12)
+        if (g === drawn[i]) return
+        drawn[i] = g
+        ring.style.setProperty('--ring', g)
+      })
     }
     frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [svg])
+    return () => {
+      cancelAnimationFrame(frame)
+      seen?.disconnect()
+    }
+  }, [box])
 }
-
-const pct = (v: number, of: number) => `${(v / of) * 100}%`
 
 export function Pad({ onJump, input = IDLE, held = null, onPress, leds = IDLE_LEDS }: Partial<Live> & {
   onJump?: (c: Callout) => void
   leds?: LedSource
 }) {
-  const svg = useRef<SVGSVGElement>(null)
-  useLeds(svg, leds)
+  const box = useRef<HTMLDivElement>(null)
+  useLeds(box, leds)
   const live = { input, held, onPress }
   const cls = onPress ? 'pad press' : 'pad'
   if (!onJump) {
     return (
-      <svg ref={svg} className={cls} viewBox={`${OX} ${TOP} ${W} ${TALL}`} aria-hidden="true">
-        <Defs />
-        <Drawing {...live} />
-      </svg>
+      <div ref={box} className="pad-box">
+        <svg className={cls} viewBox={`${OX} ${TOP} ${W} ${TALL}`} aria-hidden="true">
+          <Defs />
+          <Drawing {...live} />
+        </svg>
+        <Rings x0={OX} width={W} />
+      </div>
     )
   }
   return (
     <div className="stage-clip" translate="no">
-      <div className="stage">
-        <svg ref={svg} className={cls} viewBox={`0 ${TOP} ${FULL} ${TALL}`} aria-hidden="true">
+      <div ref={box} className="stage">
+        <svg className={cls} viewBox={`0 ${TOP} ${FULL} ${TALL}`} aria-hidden="true">
           <Defs />
           <Drawing {...live} />
           <g className="callout-lines">
@@ -236,6 +257,7 @@ export function Pad({ onJump, input = IDLE, held = null, onPress, leds = IDLE_LE
             })}
           </g>
         </svg>
+        <Rings x0={0} width={FULL} />
         {CALLOUTS.map((c) => {
           const style: CSSProperties = { top: pct(c.y - TOP, TALL), [c.side === 'l' ? 'right' : 'left']: pct(FULL - EDGE, FULL) }
           return <button key={c.label} type="button" className={`callout ${c.side}`} style={style} onClick={() => onJump(c)}>{t(c.label)}</button>
