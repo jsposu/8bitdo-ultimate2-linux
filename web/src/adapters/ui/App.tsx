@@ -2,6 +2,7 @@
 import { useEffect, useReducer, useState } from 'react'
 import { NoAnswerError } from '../../application/link'
 import type { ConfigSession, Plan, Snapshot } from '../../application/config-session'
+import { ledFrame } from '../../domain/led-frame'
 import type { ConfigDoc } from '../../domain/types'
 import { profileLabel } from '../../domain/values'
 import type { ProfileIndex } from '../../domain/values'
@@ -13,6 +14,10 @@ import { Review } from './Review'
 import { initial, reducer } from './state'
 import type { Wiring } from './wiring'
 import './styles.css'
+
+type View = '2d' | '3d'
+const VIEW_KEY = 'pad-view'
+const savedView = (): View => (localStorage.getItem(VIEW_KEY) === '3d' ? '3d' : '2d')
 
 const UDEV = 'KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", TAG+="uaccess"'
 const PROFILES: ProfileIndex[] = [0, 1, 2]
@@ -78,6 +83,11 @@ export function App({ wiring }: { wiring: Wiring }) {
   const [session, setSession] = useState<ConfigSession | null>(null)
   const [panel, setPanel] = useState<PanelKey>('buttons')
   const [jump, setJump] = useState<{ field: string } | null>(null)
+  const [view, setView] = useState<View>(savedView)
+  const pickView = (v: View) => {
+    localStorage.setItem(VIEW_KEY, v)
+    setView(v)
+  }
   const busy = s.phase === 'busy'
   const snap = s.snap
 
@@ -198,8 +208,18 @@ export function App({ wiring }: { wiring: Wiring }) {
             <section className="device" aria-labelledby="device-title">
               <h1 id="device-title" translate="no">Ultimate 2</h1>
               <p className="sub">{`Perfil ativo no controle: ${activeProfile(snap.record.toDoc())}`}</p>
-              <LivePad source={session as ConfigSession} demo={s.demo} onJump={onJump} />
-              <p className="hint">{s.demo ? 'Clique numa parte do desenho: ela acende como se fosse o controle.' : 'Aperte os botões do controle: eles acendem aqui.'}</p>
+              <div className="view-switch" role="group" aria-label="Desenho do controle">
+                {(['2d', '3d'] as const).map((v) => (
+                  <button key={v} type="button" aria-pressed={view === v} onClick={() => pickView(v)}>{v.toUpperCase()}</button>
+                ))}
+              </div>
+              <LivePad source={session as ConfigSession} demo={s.demo} onJump={onJump} view={view}
+                leds={(t) => ledFrame(s.theme, doc.slots[s.profile], t)} />
+              <p className="hint">
+                {view === '3d'
+                  ? 'Arraste pra girar o controle. Os LEDs mostram o tema e as cores deste perfil.'
+                  : s.demo ? 'Clique numa parte do desenho: ela acende como se fosse o controle.' : 'Aperte os botões do controle: eles acendem aqui.'}
+              </p>
               <p className="link-pill">
                 {s.demo ? ICONS.flask : ICONS.link}
                 <span>{s.demo ? 'Controle simulado' : 'Conectado via WebHID'}</span>

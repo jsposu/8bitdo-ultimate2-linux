@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from './App'
@@ -557,5 +557,60 @@ describe('acabamento da interface', () => {
     expect(name).toHaveAttribute('autocomplete', 'off')
     expect(name).toHaveAttribute('spellcheck', 'false')
     expect(name).toHaveAttribute('name', 'profile-name')
+  })
+})
+
+describe('desenho 2D / 3D', () => {
+  // sem canvas 2D no jsdom: rótulos ficam de fora, sem o aviso "Not implemented" no log
+  beforeEach(() => void vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null))
+
+  it('troca pro 3D, lembra a escolha e passa os LEDs do perfil; volta pro 2D', async () => {
+    const { renderers } = await import('./Pad3D')
+    const original = renderers.make
+    const frames: FrameRequestCallback[] = []
+    const r = { domElement: document.createElement('canvas'), setPixelRatio: vi.fn(), setSize: vi.fn(), render: vi.fn(), dispose: vi.fn() }
+    const supported = renderers.supported
+    renderers.make = () => r as never
+    renderers.supported = () => true
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb))
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    try {
+      localStorage.removeItem('pad-view')
+      const { user } = await demo()
+      const group = screen.getByRole('group', { name: 'Desenho do controle' })
+      expect(within(group).getByRole('button', { name: '2D' })).toHaveAttribute('aria-pressed', 'true')
+      await user.click(within(group).getByRole('button', { name: '3D' }))
+      expect(localStorage.getItem('pad-view')).toBe('3d')
+      await screen.findByRole('img', { name: /arraste/ })
+      expect(screen.getByText(/Arraste pra girar/)).toBeInTheDocument()
+      act(() => frames.splice(0).forEach((cb) => cb(500)))
+      expect(r.render).toHaveBeenCalled()
+      await user.click(within(group).getByRole('button', { name: '2D' }))
+      expect(localStorage.getItem('pad-view')).toBe('2d')
+      expect(document.querySelector('.pad3d')).toBeNull()
+    } finally {
+      renderers.make = original
+      renderers.supported = supported
+      localStorage.removeItem('pad-view')
+    }
+  })
+
+  it('abre no 3D se foi a última escolha', async () => {
+    const { renderers } = await import('./Pad3D')
+    const original = renderers.make
+    const supported = renderers.supported
+    renderers.make = () => ({ domElement: document.createElement('canvas'), setPixelRatio: vi.fn(), setSize: vi.fn(), render: vi.fn(), dispose: vi.fn() }) as never
+    renderers.supported = () => true
+    vi.stubGlobal('requestAnimationFrame', () => 0)
+    vi.stubGlobal('cancelAnimationFrame', vi.fn())
+    localStorage.setItem('pad-view', '3d')
+    try {
+      await demo()
+      await screen.findByRole('img', { name: /arraste/ })
+    } finally {
+      renderers.make = original
+      renderers.supported = supported
+      localStorage.removeItem('pad-view')
+    }
   })
 })

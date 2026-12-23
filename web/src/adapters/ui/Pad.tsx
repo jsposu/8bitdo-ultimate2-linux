@@ -1,6 +1,6 @@
 // Controle em SVG no traço do app desktop. Com onJump ganha as legendas, cada uma leva pro campo dela.
 // Com input acende o q tá apertado; com onPress (demo) o ponteiro aperta.
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { IDLE } from '../../domain/live-input'
 import type { LiveInput, LivePart } from '../../domain/live-input'
@@ -10,6 +10,7 @@ import {
   SHOULDER_TEXT, STICKS, TRIGGERS, TRIGGER_BOTTOM, TRIGGER_SPAN, W, arc, closedPath, openPath, BODY,
 } from './pad-geometry'
 import type { Callout } from './pad-geometry'
+import type { LedSource } from './Pad3D'
 
 const FULL = W + 2 * OX
 const TOP = -4
@@ -139,7 +140,18 @@ export function Pad({ onJump, input = IDLE, held = null, onPress }: Partial<Live
 }
 
 // Só esse pedaço re-renderiza com o controle, e no máximo uma vez por quadro: o dreno lê a cada 16 ms.
-export function LivePad({ source, demo = false, onJump }: { source: Pick<InputDrain, 'onInput'>; demo?: boolean; onJump?: (c: Callout) => void }) {
+const NO_LEDS: LedSource = () => []
+// o three.js só baixa quando alguém escolhe o 3D
+const Pad3D = lazy(() => import('./Pad3D').then((m) => ({ default: m.Pad3D })))
+
+// view '3d' troca o desenho pelo modelo 3D, com os LEDs de `leds`
+export function LivePad({ source, demo = false, onJump, view = '2d', leds = NO_LEDS }: {
+  source: Pick<InputDrain, 'onInput'>
+  demo?: boolean
+  onJump?: (c: Callout) => void
+  view?: '2d' | '3d'
+  leds?: LedSource
+}) {
   const [input, setInput] = useState(IDLE)
   const [held, setHeld] = useState<Part | null>(null)
 
@@ -159,5 +171,12 @@ export function LivePad({ source, demo = false, onJump }: { source: Pick<InputDr
     }
   }, [source])
 
+  if (view === '3d') {
+    return (
+      <Suspense fallback={<div className="pad3d" />}>
+        <Pad3D input={input} leds={leds} />
+      </Suspense>
+    )
+  }
   return <Pad onJump={onJump} input={input} held={held} onPress={demo ? setHeld : undefined} />
 }
