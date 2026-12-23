@@ -322,7 +322,7 @@ class App(Pages, MacroPage, ControllerView, Editor, DeviceSync, PadInput, tk.Tk)
         self.show("home")
 
 
-WEB_URL = "https://miguelsanzbr.github.io/8bitdo-ultimate2-linux/"
+WEB_URL = "https://jsposu.github.io/8bitdo-ultimate2-linux/"
 
 
 def main(argv=None):

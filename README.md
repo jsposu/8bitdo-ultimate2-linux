@@ -35,6 +35,11 @@ u2ctl --help           # every command
 
 Language and theme are in the footer of the window and on the **Profile** page.
 
+## Web version
+
+No install needed, in Chrome/Chromium (Ultimate 2 only, fewer features):
+<https://jsposu.github.io/8bitdo-ultimate2-linux/> · `u2gui web` opens it.
+
 ---
 
 ## Español
@@ -69,6 +74,11 @@ u2ctl --help           # todos los comandos
 ```
 
 El idioma y el tema están en la parte de abajo de la ventana y en la página **Perfil**.
+
+## Versión web
+
+Sin instalar nada, en Chrome/Chromium (solo Ultimate 2, con menos funciones):
+<https://jsposu.github.io/8bitdo-ultimate2-linux/> · `u2gui web` la abre.
 
 ---
 
