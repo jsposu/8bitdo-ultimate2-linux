@@ -6,7 +6,8 @@ export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
   reporter: 'list',
-  use: { baseURL: url },
+  // a página segue o idioma do navegador; os testes e2e conferem os textos em português
+  use: { baseURL: url, locale: 'pt-BR' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: 'npm run build && npm run preview',

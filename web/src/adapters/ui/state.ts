@@ -3,6 +3,7 @@ import type { Plan, Snapshot } from '../../application/config-session'
 import type { ConfigRecord } from '../../domain/config-record'
 import type { ConfigDoc } from '../../domain/types'
 import type { ProfileIndex } from '../../domain/values'
+import { msg } from './i18n'
 
 export interface Status {
   tone: 'info' | 'ok' | 'error'
@@ -44,7 +45,7 @@ export function reducer(s: State, a: Action): State {
     case 'failed':
       return { ...s, phase: s.snap ? 'ready' : 'idle', plan: null, status: { tone: 'error', text: a.text } }
     case 'disconnected':
-      return { ...initial, status: { tone: 'info', text: 'Desconectado.' } }
+      return { ...initial, status: { tone: 'info', text: msg('Desconectado.') } }
     case 'profile':
       return { ...s, profile: a.index }
     case 'edit': {
@@ -57,7 +58,7 @@ export function reducer(s: State, a: Action): State {
     case 'theme':
       return { ...s, theme: a.theme }
     case 'discard':
-      return s.snap ? { ...s, doc: s.snap.record.toDoc(), theme: s.snap.theme, status: { tone: 'info', text: 'Edições descartadas.' } } : s
+      return s.snap ? { ...s, doc: s.snap.record.toDoc(), theme: s.snap.theme, status: { tone: 'info', text: msg('Edições descartadas.') } } : s
     case 'review':
       return { ...s, phase: 'review', plan: a.plan }
     case 'cancel':
@@ -66,7 +67,7 @@ export function reducer(s: State, a: Action): State {
       if (!s.snap) return s
       return {
         ...s, phase: 'ready', plan: null, snap: { ...s.snap, record: a.record, theme: a.theme }, doc: a.record.toDoc(), theme: a.theme,
-        status: { tone: 'ok', text: 'Gravado na flash e conferido na releitura.' },
+        status: { tone: 'ok', text: msg('Gravado na flash e conferido na releitura.') },
       }
   }
 }

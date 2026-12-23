@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { LiveInput } from '../../domain/live-input'
 import { buildModel, pose } from './scene3d'
+import { t } from './i18n'
 
 export type LedSource = (t: number) => readonly (string | null)[]
 
@@ -77,8 +78,8 @@ export function Pad3D({ input, leds }: { input: LiveInput; leds: LedSource }) {
   }, [failed])
 
   return (
-    <div className="pad3d" ref={host} role="img" aria-label="Controle em 3D: arraste pra girar" translate="no">
-      {failed && <p className="hint">Este navegador não conseguiu abrir o 3D (WebGL desligado ou sem suporte).</p>}
+    <div className="pad3d" ref={host} role="img" aria-label={t('Controle em 3D: arraste pra girar')} translate="no">
+      {failed && <p className="hint">{t('Este navegador não conseguiu abrir o 3D (WebGL desligado ou sem suporte).')}</p>}
     </div>
   )
 }

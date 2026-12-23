@@ -4,9 +4,10 @@ import { NoAnswerError } from '../../application/link'
 import type { ConfigSession, Plan, Snapshot } from '../../application/config-session'
 import { ledFrame } from '../../domain/led-frame'
 import type { ConfigDoc } from '../../domain/types'
-import { profileLabel } from '../../domain/values'
 import type { ProfileIndex } from '../../domain/values'
-import { Editor, activeProfile, firmware } from './Editor'
+import { Editor, activeProfile, firmware, profileName } from './Editor'
+import { HTML_LANG, LANGS, LANG_KEY, msg, pickLang, setLang, t, tr } from './i18n'
+import type { Lang } from './i18n'
 import { ICONS } from './icons'
 import { LivePad } from './Pad'
 import type { Callout, PanelKey } from './pad-geometry'
@@ -22,11 +23,25 @@ const savedView = (): View => (localStorage.getItem(VIEW_KEY) === '3d' ? '3d' : 
 const UDEV = 'KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", TAG+="uaccess"'
 const PROFILES: ProfileIndex[] = [0, 1, 2]
 
+// guarda em português; tr() traduz na hora de mostrar, então trocar de idioma traduz o status também
 function message(e: unknown): string {
   if (e instanceof NoAnswerError) {
-    return 'O controle não respondeu. Mexa um analógico ou aperte um botão e tente de novo; se continuar, desconecte e reconecte o controle.'
+    return msg('O controle não respondeu. Mexa um analógico ou aperte um botão e tente de novo; se continuar, desconecte e reconecte o controle.')
   }
   return (e as Error).message
+}
+
+// idioma salvo, senão o do navegador; aplica no módulo e no <html> antes do primeiro render
+function startLang(): Lang {
+  const lang = pickLang(localStorage.getItem(LANG_KEY), navigator.languages)
+  applyLang(lang)
+  return lang
+}
+
+function applyLang(lang: Lang) {
+  setLang(lang)
+  document.documentElement.lang = HTML_LANG[lang]
+  document.title = `8BitDo Ultimate 2 ${t('no navegador')}`
 }
 
 // mesmo --bg do styles.css, pra barra do navegador no celular acompanhar a página
@@ -48,30 +63,29 @@ function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; o
     <section className="hero">
       <div className="hero-art" translate="no"><LivePad source={wiring} /></div>
       <div className="hero-copy">
-        <p className="eyebrow"><span translate="no">WebHID</span> · nada pra instalar</p>
-        <h1><span translate="no">8BitDo Ultimate 2</span> no navegador</h1>
+        <p className="eyebrow"><span translate="no">WebHID</span> · {t('nada pra instalar')}</p>
+        <h1><span translate="no">8BitDo Ultimate 2</span> {t('no navegador')}</h1>
         <p className="lead">
-          Remapeia botões, ajusta analógicos, gatilhos e LEDs do controle direto no Chrome ou Edge. Toda edição fica na
-          tela até você revisar a lista de mudanças e confirmar.
+          {t('Remapeia botões, ajusta analógicos, gatilhos e LEDs do controle direto no Chrome ou Edge. Toda edição fica na tela até você revisar a lista de mudanças e confirmar.')}
         </p>
         {!supported && (
           <p role="alert" id="no-webhid" className="warn">
             {ICONS.alert}
-            <span>Seu navegador não tem WebHID. Use Chrome ou Edge no desktop pra falar com o controle, ou abra o modo demo.</span>
+            <span>{t('Seu navegador não tem WebHID. Use Chrome ou Edge no desktop pra falar com o controle, ou abra o modo demo.')}</span>
           </p>
         )}
         <div className="cta">
           <button type="button" className="primary big" disabled={busy || !supported} aria-describedby={supported ? undefined : 'no-webhid'}
             onClick={() => onConnect(false)}>
-            {ICONS.link}Conectar controle
+            {ICONS.link}{t('Conectar controle')}
           </button>
-          <button type="button" className="big" disabled={busy} onClick={() => onConnect(true)}>{ICONS.flask}Abrir modo demo</button>
+          <button type="button" className="big" disabled={busy} onClick={() => onConnect(true)}>{ICONS.flask}{t('Abrir modo demo')}</button>
         </div>
         <details className="udev">
-          <summary>Linux: o Chrome precisa da regra udev</summary>
-          <p>Sem ela o Chrome não consegue abrir o hidraw do controle. É a mesma regra do 8bitdo-ultimate2-linux:</p>
+          <summary>{t('Linux: o Chrome precisa da regra udev')}</summary>
+          <p>{t('Sem ela o Chrome não consegue abrir o hidraw do controle. É a mesma regra do 8bitdo-ultimate2-linux:')}</p>
           <pre translate="no"><code>{UDEV}</code></pre>
-          <p>Salve em <code translate="no">/etc/udev/rules.d/70-8bitdo-u2.rules</code>, rode <code translate="no">sudo udevadm control --reload</code> e reconecte o controle.</p>
+          <p>{t('Salve em')} <code translate="no">/etc/udev/rules.d/70-8bitdo-u2.rules</code>{t(', rode')} <code translate="no">sudo udevadm control --reload</code> {t('e reconecte o controle.')}</p>
         </details>
       </div>
     </section>
@@ -84,6 +98,12 @@ export function App({ wiring }: { wiring: Wiring }) {
   const [panel, setPanel] = useState<PanelKey>('buttons')
   const [jump, setJump] = useState<{ field: string } | null>(null)
   const [view, setView] = useState<View>(savedView)
+  const [lang, setLangState] = useState<Lang>(startLang)
+  const pickLanguage = (l: Lang) => {
+    localStorage.setItem(LANG_KEY, l)
+    applyLang(l)
+    setLangState(l)
+  }
   const pickView = (v: View) => {
     localStorage.setItem(VIEW_KEY, v)
     setView(v)
@@ -105,17 +125,17 @@ export function App({ wiring }: { wiring: Wiring }) {
     }
   }
 
-  const connect = (demo: boolean) => run('Conectando e lendo a configuração…', async () => {
+  const connect = (demo: boolean) => run(msg('Conectando e lendo a configuração…'), async () => {
     const opened = demo ? wiring.openDemo() : await wiring.openReal()
-    if (!opened) return dispatch({ type: 'failed', text: 'Nenhum controle escolhido. Clique em Conectar controle de novo e escolha o 8BitDo na lista.' })
+    if (!opened) return dispatch({ type: 'failed', text: msg('Nenhum controle escolhido. Clique em Conectar controle de novo e escolha o 8BitDo na lista.') })
     const read = await opened.session.connect()
     setSession(opened.session)
-    dispatch({ type: 'loaded', snap: read, demo: opened.demo, text: 'Configuração lida do controle.' })
+    dispatch({ type: 'loaded', snap: read, demo: opened.demo, text: msg('Configuração lida do controle.') })
   })
 
-  const reread = () => run('Relendo do controle…', async () => {
+  const reread = () => run(msg('Relendo do controle…'), async () => {
     const read = await (session as ConfigSession).readConfig()
-    dispatch({ type: 'loaded', snap: read, demo: s.demo, text: 'Configuração relida, edições locais descartadas.' })
+    dispatch({ type: 'loaded', snap: read, demo: s.demo, text: msg('Configuração relida, edições locais descartadas.') })
   })
 
   // o plano é puro (só compara registro), dá pra montar a cada render e contar o q tá staged
@@ -131,13 +151,13 @@ export function App({ wiring }: { wiring: Wiring }) {
   const pending = draft()
   const changed = new Set(pending && 'plan' in pending ? pending.plan.changed : [])
 
-  const confirm = () => run('Gravando, salvando na flash e relendo pra conferir…', async () => {
+  const confirm = () => run(msg('Gravando, salvando na flash e relendo pra conferir…'), async () => {
     const sess = session as ConfigSession
     const out = await sess.applyChanges(sess.confirm(s.plan as Plan))
     dispatch({ type: 'written', ...out })
   })
 
-  const disconnect = () => run('Desconectando…', async () => {
+  const disconnect = () => run(msg('Desconectando…'), async () => {
     await (session as ConfigSession).disconnect()
     setSession(null)
     dispatch({ type: 'disconnected' })
@@ -174,7 +194,7 @@ export function App({ wiring }: { wiring: Wiring }) {
 
   return (
     <div className="app">
-      <a className="skip" href="#conteudo" inert={review}>Pular pro conteúdo</a>
+      <a className="skip" href="#conteudo" inert={review}>{t('Pular pro conteúdo')}</a>
       <header className="topbar" inert={review}>
         <div className="brand">
           <span className="logo" aria-hidden="true">{ICONS.buttons}</span>
@@ -182,22 +202,25 @@ export function App({ wiring }: { wiring: Wiring }) {
           <span className="tag">Web</span>
         </div>
         {snap && (
-          <div className="profiles" role="group" aria-label="Perfis">
+          <div className="profiles" role="group" aria-label={t('Perfis')}>
             {PROFILES.map((i) => (
               <button key={i} type="button" aria-pressed={i === s.profile} onClick={() => dispatch({ type: 'profile', index: i })}>
-                {profileLabel(i)}
-                {i === doc.cur_slot && <span className="dot" aria-hidden="true" title="Ativo no controle" />}
+                {profileName(i)}
+                {i === doc.cur_slot && <span className="dot" aria-hidden="true" title={t('Ativo no controle')} />}
               </button>
             ))}
           </div>
         )}
-        <button type="button" className="icon-btn theme-toggle" aria-label="Mudar tema" title="Mudar tema claro/escuro" onClick={flipTheme}>
+        <select className="lang-pick" aria-label={t('Idioma')} value={lang} onChange={(e) => pickLanguage(e.target.value as Lang)}>
+          {LANGS.map(([l, name]) => <option key={l} value={l} lang={HTML_LANG[l]}>{name}</option>)}
+        </select>
+        <button type="button" className="icon-btn theme-toggle" aria-label={t('Mudar tema')} title={t('Mudar tema claro/escuro')} onClick={flipTheme}>
           {ICONS.theme}
         </button>
       </header>
 
       {s.demo && (
-        <p className="demo" inert={review}>{ICONS.flask}<span><strong>Modo demo:</strong> controle simulado, nada vai pro hardware.</span></p>
+        <p className="demo" inert={review}>{ICONS.flask}<span><strong>{t('Modo demo:')}</strong> {t('controle simulado, nada vai pro hardware.')}</span></p>
       )}
 
       <main id="conteudo" inert={review}>
@@ -207,8 +230,8 @@ export function App({ wiring }: { wiring: Wiring }) {
           <>
             <section className="device" aria-labelledby="device-title">
               <h1 id="device-title" translate="no">Ultimate 2</h1>
-              <p className="sub">{`Perfil ativo no controle: ${activeProfile(snap.record.toDoc())}`}</p>
-              <div className="view-switch" role="group" aria-label="Desenho do controle">
+              <p className="sub">{t('Perfil ativo no controle: {name}', { name: activeProfile(snap.record.toDoc()) })}</p>
+              <div className="view-switch" role="group" aria-label={t('Desenho do controle')}>
                 {(['2d', '3d'] as const).map((v) => (
                   <button key={v} type="button" aria-pressed={view === v} onClick={() => pickView(v)}>{v.toUpperCase()}</button>
                 ))}
@@ -217,12 +240,12 @@ export function App({ wiring }: { wiring: Wiring }) {
                 leds={(t) => ledFrame(s.theme, doc.slots[s.profile], t)} />
               <p className="hint">
                 {view === '3d'
-                  ? 'Arraste pra girar o controle. Os LEDs mostram o tema e as cores deste perfil.'
-                  : s.demo ? 'Clique numa parte do desenho: ela acende como se fosse o controle.' : 'Aperte os botões do controle: eles acendem aqui.'}
+                  ? t('Arraste pra girar o controle. Os LEDs mostram o tema e as cores deste perfil.')
+                  : s.demo ? t('Clique numa parte do desenho: ela acende como se fosse o controle.') : t('Aperte os botões do controle: eles acendem aqui.')}
               </p>
               <p className="link-pill">
                 {s.demo ? ICONS.flask : ICONS.link}
-                <span>{s.demo ? 'Controle simulado' : 'Conectado via WebHID'}</span>
+                <span>{s.demo ? t('Controle simulado') : t('Conectado via WebHID')}</span>
               </p>
             </section>
             <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} />
@@ -232,27 +255,27 @@ export function App({ wiring }: { wiring: Wiring }) {
 
       <footer className="statusbar" inert={review}>
         {show && (
-          <section className="actionbar" aria-label="Alterações pendentes" data-problem={'problem' in pending || undefined}>
+          <section className="actionbar" aria-label={t('Alterações pendentes')} data-problem={'problem' in pending || undefined}>
             <p aria-live="polite">
-              {'problem' in pending ? pending.problem : `${pending.count} ${pending.count === 1 ? 'alteração' : 'alterações'}`}
-              <small>{'problem' in pending ? 'Corrija o valor pra poder gravar.' : 'Só na tela até você confirmar.'}</small>
+              {'problem' in pending ? tr(pending.problem) : pending.count === 1 ? t('{n} alteração', { n: 1 }) : t('{n} alterações', { n: pending.count })}
+              <small>{'problem' in pending ? t('Corrija o valor pra poder gravar.') : t('Só na tela até você confirmar.')}</small>
             </p>
             <div className="actionbar-buttons">
-              <button type="button" disabled={busy} onClick={() => dispatch({ type: 'discard' })}>Descartar</button>
+              <button type="button" disabled={busy} onClick={() => dispatch({ type: 'discard' })}>{t('Descartar')}</button>
               <button type="button" className="primary" disabled={busy || 'problem' in pending}
                 onClick={() => dispatch({ type: 'review', plan: (pending as { plan: Plan }).plan })}>
-                Revisar e gravar
+                {t('Revisar e gravar')}
               </button>
             </div>
           </section>
         )}
         <div className="statusrow">
-          <p role="status" aria-live="polite" className={`status ${s.status?.tone ?? ''} ${busy ? 'busy' : ''}`}>{s.status?.text}</p>
+          <p role="status" aria-live="polite" className={`status ${s.status?.tone ?? ''} ${busy ? 'busy' : ''}`}>{s.status && tr(s.status.text)}</p>
           {snap && (
             <div className="session">
-              <button type="button" disabled={busy} onClick={backup} title="Baixa o registro de 1592 bytes (.bin)">{ICONS.download}Backup</button>
-              <button type="button" disabled={busy} onClick={reread} title="Relê do controle e descarta as edições">{ICONS.reload}Reler</button>
-              <button type="button" disabled={busy} onClick={disconnect}>{ICONS.power}Desconectar</button>
+              <button type="button" disabled={busy} onClick={backup} title={t('Baixa o registro de 1592 bytes (.bin)')}>{ICONS.download}{t('Backup')}</button>
+              <button type="button" disabled={busy} onClick={reread} title={t('Relê do controle e descarta as edições')}>{ICONS.reload}{t('Reler')}</button>
+              <button type="button" disabled={busy} onClick={disconnect}>{ICONS.power}{t('Desconectar')}</button>
             </div>
           )}
           {snap && <span className="fw">{`firmware ${firmware(snap)}`}</span>}

@@ -39,7 +39,7 @@ the controller on the home and LEDs pages: drag the 3D controller to turn it, do
 
 ## Web version
 
-No install needed, in Chrome/Chromium (Ultimate 2 only, fewer features):
+No install needed, in Chrome/Chromium (Ultimate 2 only, fewer features), in English, Spanish or Portuguese:
 <https://jsposu.github.io/8bitdo-ultimate2-linux/> · `u2gui web` opens it.
 
 ---
@@ -82,7 +82,7 @@ volver a la vista inicial.
 
 ## Versión web
 
-Sin instalar nada, en Chrome/Chromium (solo Ultimate 2, con menos funciones):
+Sin instalar nada, en Chrome/Chromium (solo Ultimate 2, con menos funciones), en español, inglés o portugués:
 <https://jsposu.github.io/8bitdo-ultimate2-linux/> · `u2gui web` la abre.
 
 ---

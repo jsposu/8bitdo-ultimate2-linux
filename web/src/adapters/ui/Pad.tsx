@@ -11,6 +11,7 @@ import {
 } from './pad-geometry'
 import type { Callout } from './pad-geometry'
 import type { LedSource } from './Pad3D'
+import { t } from './i18n'
 
 const FULL = W + 2 * OX
 const TOP = -4
@@ -132,7 +133,7 @@ export function Pad({ onJump, input = IDLE, held = null, onPress }: Partial<Live
         </svg>
         {CALLOUTS.map((c) => {
           const style: CSSProperties = { top: pct(c.y - TOP, TALL), [c.side === 'l' ? 'right' : 'left']: pct(FULL - EDGE, FULL) }
-          return <button key={c.label} type="button" className={`callout ${c.side}`} style={style} onClick={() => onJump(c)}>{c.label}</button>
+          return <button key={c.label} type="button" className={`callout ${c.side}`} style={style} onClick={() => onJump(c)}>{t(c.label)}</button>
         })}
       </div>
     </div>
