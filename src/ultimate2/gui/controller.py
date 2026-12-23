@@ -212,6 +212,7 @@ class ControllerView:
             for k in self.swatches:
                 self.paint(k)
         self.refresh_mapping()
+        self.skin_3d()
 
     def icon(self, c, kind, x, y):
         """Line icon of a section tile."""
@@ -337,6 +338,8 @@ class ControllerView:
         self.watch_macros(now)
         visible = {"home": "home", "buttons": "map", "leds": "leds"}.get(self.page)
         frame = led_frame(self.v["theme"].get(), self.colors, self.v["hot_speed"].get(), now) if self.colors else None
+        if self.frame_3d(self.page, now, frame):
+            visible = None                      # the 3D view stands in for the drawing
         for c, (parts, mode) in self.ctrl.items():
             if mode != visible:
                 continue
