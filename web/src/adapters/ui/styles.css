@@ -211,6 +211,8 @@ main {
 main:has(> .hero) { display: grid; align-content: center; }
 .hero {
   display: grid;
+  /* no celular a coluna não pode crescer com o bloco da regra udev */
+  grid-template-columns: minmax(0, 1fr);
   isolation: isolate;
   gap: var(--s6);
   align-items: center;
@@ -254,7 +256,7 @@ main:has(> .hero) { display: grid; align-content: center; }
 .udev pre { overflow-x: auto; padding: var(--s3); background: var(--surface-2); border-radius: var(--r-sm); color: var(--fg); }
 
 @media (min-width: 960px) {
-  .hero { grid-template-columns: 1.25fr 1fr; padding-top: var(--s7); }
+  .hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); padding-top: var(--s7); }
 }
 
 /* ---------- controle ---------- */
