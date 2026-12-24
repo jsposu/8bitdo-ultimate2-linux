@@ -7,6 +7,7 @@ import type { ConfigDoc } from '../../domain/types'
 import type { ProfileIndex } from '../../domain/values'
 import { Categories, Editor, PARTS, activeProfile, firmware, profileName } from './Editor'
 import type { Part } from './Editor'
+import { TARGET } from './pad3d/shape'
 import { HTML_LANG, LANGS, LANG_KEY, msg, pickLang, setLang, t, tr } from './i18n'
 import type { Lang } from './i18n'
 import { ICONS } from './icons'
@@ -90,7 +91,7 @@ function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; o
   const copy = () => navigator.clipboard.writeText(UDEV).then(() => setCopied(true), () => setCopied(false))
   return (
     <section className="hero">
-      <div className="hero-art"><LivePad source={wiring} /></div>
+      <div className="hero-art"><LivePad source={wiring} sway /></div>
       <div className="hero-copy">
         <h1 translate="no"><span>8BitDo Ultimate 2</span> <span className="accent-word">Linux</span></h1>
         {!supported && (
@@ -213,7 +214,7 @@ export function App({ wiring }: { wiring: Wiring }) {
     URL.revokeObjectURL(url)
   }
 
-  function onJump(c: Part) {
+  function onJump(c: Pick<Part, 'panel' | 'field'>) {
     setPanel(c.panel)
     setJump({ field: c.field })
   }
@@ -281,13 +282,14 @@ export function App({ wiring }: { wiring: Wiring }) {
               <div className="pad-map">
                 {parts('left')}
                 <div className="pad-center">
-                  <LivePad source={session as ConfigSession} demo={s.demo} leds={(time) => ledFrame(s.theme, doc.slots[s.profile], time)} />
+                  <LivePad source={session as ConfigSession} demo={s.demo} onPick={(p) => onJump(TARGET[p])}
+                    leds={(time) => ledFrame(s.theme, doc.slots[s.profile], time)} />
                 </div>
                 {parts('right')}
               </div>
               <Categories panel={panel} onPanel={setPanel} />
               <p className="hint">
-                <span>{s.demo ? t('Clique numa parte do desenho: ela acende como se fosse o controle.') : t('Aperte os botões do controle: eles acendem aqui.')}</span>{' '}
+                <span>{s.demo ? t('Clique numa peça do controle pra abrir o ajuste dela.') : t('Aperte os botões do controle: eles acendem aqui. Clique numa peça pra abrir o ajuste dela.')}</span>{' '}
                 <span>{t('Os anéis mostram o tema e as cores de LED deste perfil.')}</span>
               </p>
               {!s.demo && <p className="hint">{t('L4, R4, PL, PR e ★ não acendem com o controle de verdade: no modo XInput ele não avisa o navegador quando você aperta eles.')}</p>}

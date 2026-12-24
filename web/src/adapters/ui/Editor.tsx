@@ -366,9 +366,10 @@ function Leds({ slot, edit, dirty, theme, onTheme }: Ctx & { theme: number | nul
       <fieldset className="card wide">
         <legend>{t('Tema de LED (global)')}</legend>
         <div className="segmented">
-          {Object.keys(THEMES).map(Number).map((n) => (
+          {Object.keys(THEMES).map(Number).map((n, i) => (
             <label key={n}>
-              <input type="radio" name="led-theme" checked={theme === n} onChange={() => onTheme(n)} />
+              {/* o anel de LED do modelo 3D leva o foco pra cá */}
+              <input type="radio" name="led-theme" id={i ? undefined : 'led-theme'} checked={theme === n} onChange={() => onTheme(n)} />
               <span>{themeLabel(n)}</span>
             </label>
           ))}

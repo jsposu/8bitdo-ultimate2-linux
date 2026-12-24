@@ -541,7 +541,7 @@ describe('ações da sessão', () => {
 describe('botões acendendo ao vivo', () => {
   const part = (name: string) => document.querySelector(`svg.pad [data-part="${name}"]`) as Element
   const lit = (name: string) => part(name).classList.contains('lit')
-  const HINT = 'Aperte os botões do controle: eles acendem aqui.'
+  const HINT = 'Aperte os botões do controle: eles acendem aqui. Clique numa peça pra abrir o ajuste dela.'
 
   // fonte de input falsa: guarda quem assinou e deixa o teste empurrar estados
   function source() {
@@ -600,7 +600,7 @@ describe('botões acendendo ao vivo', () => {
   it('modo demo: apertar uma parte do desenho com o ponteiro acende até soltar', async () => {
     await demo()
     expect(screen.queryByText(HINT)).toBeNull()
-    expect(screen.getByText(/Clique numa parte do desenho/)).toBeInTheDocument()
+    expect(screen.getByText('Clique numa peça do controle pra abrir o ajuste dela.')).toBeInTheDocument()
     fireEvent.pointerDown(part('A'))
     expect(lit('A')).toBe(true)
     fireEvent.pointerUp(part('A'))
@@ -622,6 +622,18 @@ describe('botões acendendo ao vivo', () => {
       expect(lit(name)).toBe(false)
     }
     expect(screen.queryByText(/não acendem com o controle de verdade/)).toBeNull()
+  })
+
+  it('clique numa peça do desenho leva pro ajuste dela', async () => {
+    const { user } = await demo()
+    await user.click(tile('LEDs'))
+    await user.click(part('PL'))
+    expect(tile('Botões')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByLabelText('PL (P2)')).toHaveFocus()
+    await user.click(part('RT'))
+    expect(screen.getByLabelText('RT início')).toHaveFocus()
+    await user.click(part('R3'))
+    expect(screen.getByLabelText('RS zona morta')).toHaveFocus()
   })
 
   it('controle de verdade: avisa q L4/R4, PL/PR e ★ não chegam no navegador', async () => {

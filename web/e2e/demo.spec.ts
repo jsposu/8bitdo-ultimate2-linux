@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
+// sem WebGL a página usa o desenho em SVG, q dá pra inspecionar peça por peça
+const flat = (page: Page) => page.addInitScript(() => {
+  delete (window as { WebGL2RenderingContext?: unknown }).WebGL2RenderingContext
+})
+
 async function demo(page: Page) {
   await page.goto('./')
   await page.getByRole('button', { name: 'Abrir modo demo' }).click()
@@ -11,7 +16,7 @@ test('modo demo: lê, remapeia um botão, confirma e vê aplicado', async ({ pag
   await demo(page)
   await expect(page.getByText(/Modo demo/)).toBeVisible()
 
-  await page.getByRole('button', { name: 'Botões ABXY' }).click()
+  await page.getByRole('button', { name: 'A B X Y' }).click()
   await expect(page.getByLabel('A', { exact: true })).toBeFocused()
   await page.getByLabel('A', { exact: true }).selectOption('B')
   await expect(page.getByRole('region', { name: 'Alterações pendentes' })).toContainText('1 alteração')
@@ -49,7 +54,7 @@ for (const scheme of ['dark', 'light'] as const) {
     await demo(page)
     const dark = scheme === 'dark'
     expect(await luminance(page) < 0.5).toBe(dark)
-    await expect(page.locator('svg.pad .body')).toBeVisible()
+    await expect(page.locator('.pad-box').first()).toBeVisible()
     await page.getByRole('button', { name: 'Mudar tema' }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', dark ? 'light' : 'dark')
     expect(await luminance(page) < 0.5).toBe(!dark)
@@ -58,7 +63,16 @@ for (const scheme of ['dark', 'light'] as const) {
 
 const LIT = /\blit\b/
 
+test('com WebGL o controle aparece em 3D e dá pra trocar a cor', async ({ page }) => {
+  await demo(page)
+  await expect(page.locator('.pad-3d canvas')).toBeVisible()
+  await expect(page.getByText('Arraste pra girar')).toBeVisible()
+  await page.getByRole('radio', { name: 'Branco' }).check()
+  await expect(page.getByRole('radio', { name: 'Branco' })).toBeChecked()
+})
+
 test('modo demo: segurar o A no desenho acende até soltar', async ({ page }) => {
+  await flat(page)
   await demo(page)
   const a = page.locator('svg.pad [data-part="A"]')
   const box = await a.boundingBox()
@@ -72,6 +86,7 @@ test('modo demo: segurar o A no desenho acende até soltar', async ({ page }) =>
 
 test('gamepad com o A apertado acende o A no desenho da tela inicial', async ({ page }) => {
   // o Chrome só expõe o gamepad depois do primeiro aperto; aqui ele já vem apertado
+  await flat(page)
   await page.addInitScript(() => {
     const buttons = Array.from({ length: 17 }, (_, i) => ({ pressed: i === 0, touched: i === 0, value: i === 0 ? 1 : 0 }))
     const pad = { id: '8BitDo Ultimate 2 (STANDARD GAMEPAD Vendor: 2dc8 Product: 6012)', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons }

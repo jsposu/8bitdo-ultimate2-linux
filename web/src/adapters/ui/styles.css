@@ -803,3 +803,33 @@ fieldset:disabled { opacity: 0.55; }
   --accent-soft: light-dark(#dbebc0, #18220a); --accent-glow: rgb(163 230 53 / 0.3);
   --callout-line: light-dark(#4d7c0f, #a3e635); --callout-dot: light-dark(#3f6212, #c5f07a);
 }
+
+/* ---------- controle em 3D ---------- */
+
+.pad-stage { position: relative; }
+.pad-3d { position: relative; aspect-ratio: 4 / 3; width: 100%; }
+.pad-3d canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+.pad-tip {
+  position: absolute;
+  z-index: 2;
+  transform: translate(14px, -50%);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 6px 18px var(--shadow);
+  text-align: left;
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+.pad-tip small { color: var(--accent-text); font-size: 0.75rem; }
+.pad-hint { position: absolute; left: 0; right: 0; bottom: 2%; margin: 0; text-align: center; color: var(--muted); font-size: 0.75rem; pointer-events: none; }
+.shell-pick { position: absolute; top: 2%; right: 2%; display: flex; gap: 6px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.shell-pick label { position: relative; display: block; cursor: pointer; }
+.shell-pick span { display: block; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line-strong); }
+.shell-pick input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.shell-pick label:has(input:checked) span { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.shell-pick label:has(input:focus-visible) span { outline: 2px solid var(--fg); outline-offset: 3px; }

@@ -50,11 +50,6 @@ export const UI: Readonly<Record<string, Row>> = {
     'L4, R4, PL, PR y ★ no se iluminan con el control real: en modo XInput el control no le avisa al navegador cuando los presionas.',
   ],
   'Pra atualizar o firmware use a ferramenta oficial da 8BitDo:': ['To update the firmware, use 8BitDo’s official tool:', 'Para actualizar el firmware usa la herramienta oficial de 8BitDo:'],
-  'Clique numa parte do desenho: ela acende como se fosse o controle.': [
-    'Click a part of the drawing: it lights up as if it were the controller.',
-    'Haz clic en una parte del dibujo: se ilumina como si fuera el control.',
-  ],
-  'Aperte os botões do controle: eles acendem aqui.': ['Press the controller’s buttons: they light up here.', 'Presiona los botones del control: se iluminan aquí.'],
   'Controle simulado': ['Simulated controller', 'Control simulado'],
   'Conectado via WebHID': ['Connected via WebHID', 'Conectado por WebHID'],
   'Alterações pendentes': ['Pending changes', 'Cambios pendientes'],
@@ -199,6 +194,15 @@ export const UI: Readonly<Record<string, Row>> = {
   'Ajustes: {theme}': ['Settings: {theme}', 'Ajustes: {theme}'],
   'O tema vale pros três perfis; as cores são deste perfil. Os anéis do desenho mostram o resultado.': ['The theme applies to all three profiles; the colors belong to this profile. The rings in the drawing show the result.', 'El tema vale para los tres perfiles; los colores son de este perfil. Los anillos del dibujo muestran el resultado.'],
   'Com os LEDs desligados não tem cor pra escolher.': ['With the LEDs off there is no color to pick.', 'Con los LEDs apagados no hay color que elegir.'],
+  'Preto': ['Black', 'Negro'],
+  'Branco': ['White', 'Blanco'],
+  'Cor do controle': ['Controller color', 'Color del control'],
+  'Botão de perfil': ['Profile button', 'Botón de perfil'],
+  'Anel de LED': ['LED ring', 'Anillo de LED'],
+  'Clique pra ajustar': ['Click to adjust', 'Haz clic para ajustar'],
+  'Arraste pra girar': ['Drag to rotate', 'Arrastra para girar'],
+  'Clique numa peça do controle pra abrir o ajuste dela.': ['Click a part of the controller to open its settings.', 'Haz clic en una parte del control para abrir su ajuste.'],
+  'Aperte os botões do controle: eles acendem aqui. Clique numa peça pra abrir o ajuste dela.': ['Press the controller’s buttons: they light up here. Click a part to open its settings.', 'Presiona los botones del control: se iluminan aquí. Haz clic en una parte para abrir su ajuste.'],
 }
 
 // mensagens fixas q chegam do domain/application/adapters via Error.message
