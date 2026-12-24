@@ -1,8 +1,12 @@
 // O controle de frente, com a forma do de verdade (as coordenadas do gui/geometry.py) em preto fosco com luz e sombra.
 // Com input acende o q tá apertado; com onPress (demo)
 // o ponteiro aperta. Os anéis de LED em volta dos analógicos animam sozinhos com as cores de `leds`.
-import { memo, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, memo, useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
+import { msg, t } from './i18n'
+import type { Part } from './pad3d/shape'
+import { SHELL_KEY, savedShell, webglSupported } from './pad3d/support'
+import type { Shell } from './pad3d/support'
 import { IDLE } from '../../domain/live-input'
 import type { LiveInput } from '../../domain/live-input'
 import { LED_COUNT, mix } from '../../domain/led-frame'
@@ -40,6 +44,8 @@ interface Live {
   input: LiveInput
   held: PadPart | null
   onPress?: (part: PadPart | null) => void
+  // clique numa peça: abre o ajuste dela
+  onPick?: (part: Part) => void
 }
 
 // os 12 LEDs de um anel (a partir de `first`) num degradê cônico: 0 em cima, sentido horário, e a luz de um LED
@@ -89,12 +95,13 @@ function Defs() {
 }
 
 // memo: editar um campo re-renderiza a página, mas o desenho só muda com o q tá apertado
-const Drawing = memo(function Drawing({ input, held, onPress }: Live) {
+const Drawing = memo(function Drawing({ input, held, onPress, onPick }: Live) {
   const on = (p: PadPart) => p === held || (input.pressed as readonly PadPart[]).includes(p)
   const key = (p: PadPart, lit: boolean, cls = '') => ({
     'data-part': p,
     className: `${cls} key${lit ? ' lit' : ''}`.trim(),
     ...(onPress && { onPointerDown: () => onPress(p), onPointerUp: () => onPress(null), onPointerLeave: () => onPress(null) }),
+    ...(onPick && { onClick: () => onPick(p) }),
   })
   return (
     <g transform={`translate(${OX} 0)`}>
@@ -215,28 +222,49 @@ function useLeds(box: RefObject<HTMLDivElement | null>, leds: LedSource) {
   }, [box])
 }
 
-export function Pad({ input = IDLE, held = null, onPress, leds = IDLE_LEDS }: Partial<Live> & { leds?: LedSource }) {
+export function Pad({ input = IDLE, held = null, onPress, onPick, leds = IDLE_LEDS }: Partial<Live> & { leds?: LedSource }) {
   const box = useRef<HTMLDivElement>(null)
   useLeds(box, leds)
   return (
     <div ref={box} className="pad-box" translate="no">
-      <svg className={onPress ? 'pad press' : 'pad'} viewBox={`${OX} ${TOP} ${W} ${TALL}`} aria-hidden="true">
+      <svg className={onPress || onPick ? 'pad press' : 'pad'} viewBox={`${OX} ${TOP} ${W} ${TALL}`} aria-hidden="true">
         <Defs />
-        <Drawing input={input} held={held} onPress={onPress} />
+        <Drawing input={input} held={held} onPress={onPress} onPick={onPick} />
       </svg>
       <Rings x0={OX} width={W} />
     </div>
   )
 }
 
+// o modelo 3D (e o three.js junto) só baixa quando o navegador tem WebGL
+const Pad3D = lazy(() => import('./pad3d/Pad3D'))
+
+const SHELLS: [Shell, string, string][] = [['black', msg('Preto'), '#161618'], ['white', msg('Branco'), '#e7e6e1']]
+
 // Só esse pedaço re-renderiza com o controle, e no máximo uma vez por quadro: o dreno lê a cada 16 ms.
-export function LivePad({ source, demo = false, leds }: {
+export function LivePad({ source, demo = false, leds = IDLE_LEDS, onPick, sway }: {
   source: Pick<InputDrain, 'onInput'>
   demo?: boolean
   leds?: LedSource
+  // clique numa peça do modelo 3D
+  onPick?: (part: Part) => void
+  sway?: boolean
 }) {
   const [input, setInput] = useState(IDLE)
   const [held, setHeld] = useState<PadPart | null>(null)
+  const [gl] = useState(webglSupported)
+  const [shell, setShell] = useState(savedShell)
+  // o App passa uma função nova a cada render; com a referência fixa o desenho memoizado não redesenha à toa
+  const latestPick = useRef(onPick)
+  useEffect(() => {
+    latestPick.current = onPick
+  })
+  const pick = useCallback((p: Part) => latestPick.current?.(p), [])
+  const picker = onPick ? pick : undefined
+  const pickShell = (s: Shell) => {
+    localStorage.setItem(SHELL_KEY, s)
+    setShell(s)
+  }
 
   useEffect(() => {
     let frame = 0
@@ -254,5 +282,21 @@ export function LivePad({ source, demo = false, leds }: {
     }
   }, [source])
 
-  return <Pad input={input} held={held} onPress={demo ? setHeld : undefined} leds={leds} />
+  const flat = <Pad input={input} held={held} onPress={demo ? setHeld : undefined} onPick={picker} leds={leds} />
+  if (!gl) return flat
+  return (
+    <div className="pad-stage">
+      <Suspense fallback={flat}>
+        <Pad3D input={input} demo={demo} leds={leds} shell={shell} onPick={picker} sway={sway} fallback={flat} />
+      </Suspense>
+      <div className="shell-pick" role="radiogroup" aria-label={t('Cor do controle')}>
+        {SHELLS.map(([key, name, color]) => (
+          <label key={key} title={t(name)}>
+            <input type="radio" name="shell" aria-label={t(name)} checked={shell === key} onChange={() => pickShell(key)} />
+            <span style={{ background: color }} />
+          </label>
+        ))}
+      </div>
+    </div>
+  )
 }

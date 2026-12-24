@@ -23,6 +23,8 @@ export default defineConfig({
         // referência de tipos do Vite (import de .css), não tem código
         'src/vite-env.d.ts',
         'src/test/**',
+        // o único arquivo q fala com a GPU (WebGLRenderer); o resto do 3D é testado com um palco falso
+        'src/adapters/ui/pad3d/webgl.ts',
         'src/**/*.test.{ts,tsx}',
       ],
       thresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },
