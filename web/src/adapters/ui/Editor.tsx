@@ -10,6 +10,8 @@ import type { ProfileIndex } from '../../domain/values'
 import { msg, t, tr } from './i18n'
 import { ICONS } from './icons'
 import { Macros } from './Macros'
+import { CX, DOT, DPAD, DPAD_ARM, DPAD_HALF, DPAD_WELL, FACE, HOME, HOME_RING, OUTLINE, PILL, PLAYER_LEDS, RING, SMALL, SMALL_R, STICKS } from './pad3d/shape'
+import type { Pt } from './pad3d/shape'
 import type { MacroIo } from './Macros'
 import type { PanelKey } from './pad-geometry'
 import type { Action, State } from './state'
@@ -26,16 +28,50 @@ export const firmware = ({ info }: Snapshot) => `${(info.firmware / 100).toFixed
 
 const KEY_NAMES = [...new Set(Object.values(KEYCODES))]
 type Button = (typeof BUTTONS)[number]
-// cada botão no lugar dele no controle, em % do mapa (x, y). P1/P2 são as borboletas de trás (ficam embaixo, nas
-// pegadas), P3/P4 os botões pequenos do lado do LB/RB (docs/PROTOCOL.md)
-const MAP: [Button, number, number][] = [
-  ['LT', 14, 7], ['LB', 23, 18], ['P3', 33, 9], ['P4', 67, 9], ['RB', 77, 18], ['RT', 86, 7],
-  ['L3', 25, 39], ['Up', 36, 51], ['Left', 28, 61], ['Right', 44, 61], ['Down', 36, 71],
-  ['Select', 42, 34], ['Home', 50, 22], ['Start', 58, 34], ['Star', 58, 49],
-  ['Y', 77, 27], ['X', 70, 39], ['B', 84, 39], ['A', 77, 51], ['R3', 64, 64], ['P2', 20, 87], ['P1', 80, 87],
+// o mapa usa as mesmas medidas do controle de verdade q o modelo 3D (px da foto de frente). Em cima do contorno ficam
+// os de ombro como se vê o controle de frente: LB/RB na borda, LT/RT e L4/R4 (P3/P4) atrás deles. PL/PR (P2/P1) são
+// as borboletas de trás: aparecem tracejadas nas pegadas, onde o dedo alcança (docs/PROTOCOL.md)
+const VIEW = { x: 90, y: 262, w: 1116, h: 878 } as const
+const flip = ([x, y]: Pt): Pt => [2 * CX - x, y]
+// forma de cada tecla: redonda com diâmetro d, ombro com largura w, ou do tamanho do texto
+type Shape = { round: number } | { wide: number } | null
+const MAP: [Button, Pt, Shape][] = [
+  ['LT', [292, 306], { wide: 136 }], ['P3', [414, 308], { wide: 78 }], ['LB', [334, 366], { wide: 196 }],
+  ['RT', flip([292, 306]), { wide: 136 }], ['P4', flip([414, 308]), { wide: 78 }], ['RB', flip([334, 366]), { wide: 196 }],
+  ['L3', STICKS.L3, { round: 104 }], ['R3', STICKS.R3, { round: 104 }],
+  ['Up', [DPAD[0], DPAD[1] - 62], null], ['Down', [DPAD[0], DPAD[1] + 62], null],
+  ['Left', [DPAD[0] - 64, DPAD[1]], null], ['Right', [DPAD[0] + 64, DPAD[1]], null],
+  ['Select', SMALL.Select, null], ['Home', HOME, null], ['Start', SMALL.Start, null], ['Star', SMALL.Star, null],
+  ['Y', FACE.Y, { round: 76 }], ['X', FACE.X, { round: 76 }], ['B', FACE.B, { round: 76 }], ['A', FACE.A, { round: 76 }],
+  ['P2', [230, 992], null], ['P1', flip([230, 992]), null],
 ]
-// contorno do controle atrás do mapa (viewBox 600x330)
-const OUTLINE = 'M150 40C220 22 380 22 450 40C540 62 586 170 586 248C586 318 528 336 488 298C450 262 420 244 300 244C180 244 150 262 112 298C72 336 14 318 14 248C14 170 60 62 150 40Z'
+// a cruceta é a única q mostra seta no lugar do nome (o nome fica pro leitor de tela)
+const ARROW: Partial<Record<Button, string>> = { Up: '↑', Down: '↓', Left: '←', Right: '→' }
+const pct = (v: number, from: number, size: number) => `${(((v - from) / size) * 100).toFixed(2)}%`
+const BODY = `M${OUTLINE.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`
+const CROSS = (() => {
+  const [x, y] = DPAD
+  const [a, h] = [DPAD_ARM, DPAD_HALF]
+  const pts: Pt[] = [[-h, -a], [h, -a], [h, -h], [a, -h], [a, h], [h, h], [h, a], [-h, a], [-h, h], [-a, h], [-a, -h], [-h, -h]]
+  return `M${pts.map(([dx, dy]) => `${x + dx} ${y + dy}`).join('L')}Z`
+})()
+
+// o controle desenhado atrás das teclas: contorno, anéis dos analógicos, cruceta, Home e os enfeites do meio
+function MapBody() {
+  return (
+    <svg viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`} aria-hidden="true">
+      <path className="body" d={BODY} />
+      {Object.values(STICKS).map(([x, y]) => <circle key={x} className="ring" cx={x} cy={y} r={(RING.inner + RING.outer) / 2} />)}
+      <circle className="well" cx={DPAD[0]} cy={DPAD[1]} r={DPAD_WELL} />
+      <path className="detail" d={CROSS} />
+      <circle className="ring" cx={HOME[0]} cy={HOME[1]} r={(HOME_RING.inner + HOME_RING.outer) / 2} />
+      <circle className="detail" cx={SMALL.Shot[0]} cy={SMALL.Shot[1]} r={SMALL_R} />
+      <circle className="dot" cx={DOT[0]} cy={DOT[1]} r={5} />
+      <rect className="detail" x={PILL[0] - 26} y={PILL[1] - 11} width={52} height={22} rx={11} />
+      {PLAYER_LEDS.map(([x, y]) => <circle key={y} className="dot" cx={x} cy={y} r={4} />)}
+    </svg>
+  )
+}
 
 // atalhos em volta do desenho: abrem o painel e levam o foco pro campo (raw: nome de botão, não traduz)
 export interface Part { label: string; raw?: boolean; panel: PanelKey; field: string }
@@ -127,15 +163,19 @@ function Buttons({ slot, edit, dirty }: Ctx) {
     <>
       <p className="hint">{t('Clique num botão do mapa e escolha o q ele envia.')}</p>
       <div className="button-map" translate="no">
-        <svg viewBox="0 0 600 330" aria-hidden="true"><path d={OUTLINE} /></svg>
-        {MAP.map(([b, x, y]) => {
+        <MapBody />
+        {MAP.map(([b, [x, y], shape]) => {
           const value = slot.mapping[b] as string
           const alias = ALIAS[b]
+          const arrow = ARROW[b]
+          const size = shape && ('round' in shape ? shape.round : shape.wide)
+          const style = { left: pct(x, VIEW.x, VIEW.w), top: pct(y, VIEW.y, VIEW.h), ...(size && { width: pct(VIEW.x + size, VIEW.x, VIEW.w) }) }
+          const kind = shape ? ('round' in shape ? ' round' : ' wide') : ''
           return (
-            <div key={b} className={`bkey face-${b}${b.startsWith('P') ? ' back' : ''}`} style={{ left: `${x}%`, top: `${y}%` }} {...mark(dirty(`mapping/${b}`))}>
-              <label htmlFor={`map-${b}`}>{alias ? <>{alias[0]} <small>({alias[1]})</small></> : b}</label>
+            <div key={b} className={`bkey face-${b}${kind}${b === 'P1' || b === 'P2' ? ' back' : ''}`} style={style} {...mark(dirty(`mapping/${b}`))}>
+              <label htmlFor={`map-${b}`}>{alias ? <>{alias[0]} <small>({alias[1]})</small></> : (arrow ?? b)}</label>
               {value !== b && <span className="sends" aria-hidden="true">→ {value}</span>}
-              <select id={`map-${b}`} value={value} onChange={(e) => edit((s) => void (s.mapping[b] = e.target.value))}>
+              <select id={`map-${b}`} aria-label={arrow && b} value={value} onChange={(e) => edit((s) => void (s.mapping[b] = e.target.value))}>
                 {(KEY_NAMES.includes(value) ? KEY_NAMES : [value, ...KEY_NAMES]).map((k) => <option key={k} value={k}>{k}</option>)}
               </select>
             </div>

@@ -29,5 +29,6 @@ export const ICONS = {
   link: <Icon box="0 0 24 24"><path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 0 10h-2M8 12h8" /></Icon>,
   flask: <Icon box="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9" /></Icon>,
   alert: <Icon box="0 0 24 24"><path d="M12 3 2 20h20L12 3zM12 10v4M12 17v.5" /></Icon>,
+  help: <Icon box="0 0 24 24"><circle cx={12} cy={12} r={9} /><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6M12 16.6v.4" /></Icon>,
   arrow: <Icon box="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></Icon>,
 }
