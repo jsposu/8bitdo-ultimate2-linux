@@ -200,6 +200,8 @@ export const UI: Readonly<Record<string, Row>> = {
   'Botão de perfil': ['Profile button', 'Botón de perfil'],
   'Anel de LED': ['LED ring', 'Anillo de LED'],
   'Clique pra ajustar': ['Click to adjust', 'Haz clic para ajustar'],
+  'Como usar': ['How to use', 'Cómo usar'],
+  'Arraste pra girar.': ['Drag to rotate it.', 'Arrastra para girarlo.'],
   'Arraste pra girar': ['Drag to rotate', 'Arrastra para girar'],
   'Clique numa peça do controle pra abrir o ajuste dela.': ['Click a part of the controller to open its settings.', 'Haz clic en una parte del control para abrir su ajuste.'],
   'Aperte os botões do controle: eles acendem aqui. Clique numa peça pra abrir o ajuste dela.': ['Press the controller’s buttons: they light up here. Click a part to open its settings.', 'Presiona los botones del control: se iluminan aquí. Haz clic en una parte para abrir su ajuste.'],

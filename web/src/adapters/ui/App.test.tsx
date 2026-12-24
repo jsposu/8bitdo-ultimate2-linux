@@ -624,6 +624,25 @@ describe('botões acendendo ao vivo', () => {
     expect(screen.queryByText(/não acendem com o controle de verdade/)).toBeNull()
   })
 
+  it('a ajuda do controle fica num menu: abre no botão, fecha clicando fora ou com Esc', async () => {
+    const { user } = await demo()
+    const menu = document.querySelector('.help-menu') as HTMLDetailsElement
+    const summary = screen.getByText('Como usar')
+    expect(menu.open).toBe(false)
+    await user.click(summary)
+    expect(menu.open).toBe(true)
+    // clicar dentro do cartão não fecha
+    await user.click(screen.getByText('Arraste pra girar.'))
+    expect(menu.open).toBe(true)
+    await user.keyboard('{Shift}')
+    expect(menu.open).toBe(true)
+    await user.keyboard('{Escape}')
+    expect(menu.open).toBe(false)
+    await user.click(summary)
+    await user.click(screen.getByRole('heading', { level: 1 }))
+    expect(menu.open).toBe(false)
+  })
+
   it('clique numa peça do desenho leva pro ajuste dela', async () => {
     const { user } = await demo()
     await user.click(tile('LEDs'))

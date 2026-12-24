@@ -1,5 +1,6 @@
 // Driving adapter: a tela só chama os casos de uso da ConfigSession e guarda edição no reducer.
-import { useEffect, useReducer, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { NoAnswerError } from '../../application/link'
 import type { ConfigSession, Plan, Snapshot } from '../../application/config-session'
 import { ledFrame } from '../../domain/led-frame'
@@ -83,6 +84,34 @@ function flipTheme() {
   root.dataset.theme = next
   // tema fixo: as duas metas (uma por media) passam a ter a mesma cor
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', THEME_COLOR[next]))
+}
+
+// ajuda do controle num menu: abre no botão, fecha clicando fora ou com Esc
+function HelpMenu({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDetailsElement>(null)
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    const close = () => setOpen(false)
+    const outside = (e: PointerEvent) => {
+      if (!(box.current as HTMLDetailsElement).contains(e.target as Node)) close()
+    }
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close()
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [open])
+  return (
+    <details ref={box} className="help-menu" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{ICONS.help}<span>{t('Como usar')}</span></summary>
+      <div className="help-body">{children}</div>
+    </details>
+  )
 }
 
 function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; onConnect: (demo: boolean) => void }) {
@@ -282,17 +311,18 @@ export function App({ wiring }: { wiring: Wiring }) {
               <div className="pad-map">
                 {parts('left')}
                 <div className="pad-center">
+                  <HelpMenu>
+                    <p>{s.demo ? t('Clique numa peça do controle pra abrir o ajuste dela.') : t('Aperte os botões do controle: eles acendem aqui. Clique numa peça pra abrir o ajuste dela.')}</p>
+                    <p>{t('Arraste pra girar.')}</p>
+                    <p>{t('Os anéis mostram o tema e as cores de LED deste perfil.')}</p>
+                    {!s.demo && <p className="help-warn">{t('L4, R4, PL, PR e ★ não acendem com o controle de verdade: no modo XInput ele não avisa o navegador quando você aperta eles.')}</p>}
+                  </HelpMenu>
                   <LivePad source={session as ConfigSession} demo={s.demo} onPick={(p) => onJump(TARGET[p])}
                     leds={(time) => ledFrame(s.theme, doc.slots[s.profile], time)} />
                 </div>
                 {parts('right')}
               </div>
               <Categories panel={panel} onPanel={setPanel} />
-              <p className="hint">
-                <span>{s.demo ? t('Clique numa peça do controle pra abrir o ajuste dela.') : t('Aperte os botões do controle: eles acendem aqui. Clique numa peça pra abrir o ajuste dela.')}</span>{' '}
-                <span>{t('Os anéis mostram o tema e as cores de LED deste perfil.')}</span>
-              </p>
-              {!s.demo && <p className="hint">{t('L4, R4, PL, PR e ★ não acendem com o controle de verdade: no modo XInput ele não avisa o navegador quando você aperta eles.')}</p>}
               <p className="link-pill">
                 {s.demo ? ICONS.flask : ICONS.link}
                 <span>{s.demo ? t('Controle simulado') : t('Conectado via WebHID')}</span>
