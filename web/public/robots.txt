@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jsposu.github.io/8bitdo-ultimate2-linux/sitemap.xml

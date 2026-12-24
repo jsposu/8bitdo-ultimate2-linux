@@ -45,6 +45,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   delete document.documentElement.dataset.theme
+  localStorage.removeItem('accent')
 })
 
 describe('tela inicial', () => {
@@ -59,9 +60,21 @@ describe('tela inicial', () => {
 
   it('mostra o desenho do controle e explica a regra udev do Linux', () => {
     setup()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('8BitDo Ultimate 2 no navegador')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('8BitDo Ultimate 2 Linux')
     expect(document.querySelector('svg.pad')).not.toBeNull()
     expect(screen.getByText(/ATTRS\{idVendor\}=="2dc8"/)).toBeInTheDocument()
+    expect(screen.queryByText('Web')).toBeNull()
+  })
+
+  it('copia a regra udev com um clique', async () => {
+    const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('negado'))
+    const { user } = setup()
+    // depois do setup: o user-event troca o clipboard pelo dele
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    await user.click(screen.getByRole('button', { name: 'Copiar' }))
+    expect(writeText).toHaveBeenCalledWith('KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", TAG+="uaccess"')
+    await user.click(await screen.findByRole('button', { name: 'Copiado' }))
+    expect(await screen.findByRole('button', { name: 'Copiar' })).toBeInTheDocument()
   })
 
   it('cancelar o seletor do Chrome só avisa', async () => {
@@ -180,26 +193,29 @@ describe('categorias e desenho', () => {
 
   it('categorias na mesma ordem do app', async () => {
     await demo()
-    const names = within(screen.getByRole('group', { name: 'Categorias' })).getAllByRole('button').map((b) => b.textContent)
+    const names = within(screen.getByRole('navigation', { name: 'Categorias' })).getAllByRole('button').map((b) => b.textContent)
     expect(names).toEqual(['Botões', 'Analógicos', 'Gatilhos', 'Vibração', 'Giroscópio', 'LEDs', 'Macros', 'Perfil'])
   })
 
   it.each([
-    ['Botões ABXY', 'Botões', 'A'], ['LB', 'Botões', 'LB'], ['L4', 'Botões', 'L4 (P3)'], ['R4', 'Botões', 'R4 (P4)'],
-    ['D-pad', 'Botões', 'Up'], ['Traseiros PL / PR', 'Botões', 'PR (P1)'], ['Analógico esquerdo', 'Analógicos', 'LS zona morta'],
-    ['Analógico direito', 'Analógicos', 'RS zona morta'], ['LT', 'Gatilhos', 'LT início'], ['RT', 'Gatilhos', 'RT início'],
-  ])('legenda %s leva pro campo certo', async (callout, panel, field) => {
+    ['A B X Y', 'Botões', 'A'], ['L4 · PL', 'Botões', 'L4 (P3)'], ['R4 · PR', 'Botões', 'R4 (P4)'], ['D-pad', 'Botões', 'Up'],
+    ['Analógico esquerdo', 'Analógicos', 'LS zona morta'], ['Analógico direito', 'Analógicos', 'RS zona morta'],
+    ['LT · LB', 'Gatilhos', 'LT início'], ['RT · RB', 'Gatilhos', 'RT início'],
+  ])('atalho %s do lado do controle leva pro campo certo', async (part, panel, field) => {
     const { user } = await demo()
     await user.click(tile('LEDs'))
-    await user.click(screen.getByRole('button', { name: callout }))
+    const button = screen.getByRole('button', { name: part })
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    await user.click(button)
     expect(tile(panel)).toHaveAttribute('aria-pressed', 'true')
+    expect(button).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByLabelText(field)).toHaveFocus()
   })
 
-  it('legenda num perfil vazio só abre o painel', async () => {
+  it('atalho num perfil vazio só abre o painel', async () => {
     const { user } = await demo()
     await user.selectOptions(profileMenu(), 'Perfil 2')
-    await user.click(screen.getByRole('button', { name: 'LT' }))
+    await user.click(screen.getByRole('button', { name: 'LT · LB' }))
     expect(within(screen.getByRole('region', { name: 'Gatilhos' })).getByText(/perfil tá vazio/)).toBeInTheDocument()
   })
 })
@@ -238,8 +254,9 @@ describe('remapear e gravar', () => {
     expect(screen.queryByRole('button', { name: 'Revisar e gravar' })).toBeNull()
     await user.selectOptions(screen.getByLabelText('A'), 'B')
     expect(bar()).toHaveTextContent('1 alteração')
-    expect(screen.getByLabelText('A').closest('.remap')).toHaveAttribute('data-changed')
-    expect(screen.getByLabelText('B').closest('.remap')).not.toHaveAttribute('data-changed')
+    expect(screen.getByLabelText('A').closest('.bkey')).toHaveAttribute('data-changed')
+    expect(screen.getByLabelText('A').closest('.bkey')).toHaveTextContent('→ B')
+    expect(screen.getByLabelText('B').closest('.bkey')).not.toHaveAttribute('data-changed')
     await user.selectOptions(screen.getByLabelText('B'), 'A')
     await user.click(tile('LEDs'))
     await user.click(screen.getByLabelText('Desligado'))
@@ -278,7 +295,7 @@ describe('perfis', () => {
     expect(within(profileMenu()).getAllByRole('option').map((o) => o.textContent)).toEqual(['Perfil 1 (ativo)', 'Perfil 2', 'Perfil 3'])
     // ordem na barra: marca, perfil, tema, idioma (o idioma na ponta direita)
     const bar = [...(document.querySelector('.topbar') as Element).children].map((el) => el.className)
-    expect(bar).toEqual(['brand', 'profile-pick', 'icon-btn theme-toggle', 'lang-pick'])
+    expect(bar).toEqual(['brand', 'profile-pick', 'icon-btn theme-toggle', 'accents', 'lang-pick'])
     expect(document.querySelector('.logo')).toBeNull()
   })
 
@@ -346,15 +363,19 @@ describe('analógicos, gatilhos e LED', () => {
     expect(screen.queryByRole('switch')).toBeNull()
   })
 
-  it('roda e personalizado: cores, velocidade e LED por LED entram na revisão; o tema em uso fica marcado', async () => {
+  it('roda e personalizado: só os ajustes do tema escolhido aparecem, e tudo entra na revisão', async () => {
     const { user } = await demo()
     await user.click(tile('LEDs'))
-    expect(screen.getByRole('heading', { name: /Dinâmico.*em uso/ }).closest('.card')).toHaveClass('active')
+    expect(screen.getByRole('heading', { name: 'Ajustes: Dinâmico' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Cor da roda')).toBeNull()
     await user.click(screen.getByLabelText('Roda'))
-    expect(screen.getByRole('heading', { name: /Roda.*em uso/ }).closest('.card')).toHaveClass('active')
+    expect(screen.getByRole('heading', { name: 'Ajustes: Roda' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Cor do efeito')).toBeNull()
     fireEvent.input(screen.getByLabelText('Cor da roda'), { target: { value: '#00acac' } })
     await user.click(screen.getByRole('button', { name: 'Fundo da roda: #ffffff' }))
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Velocidade da roda (valor)' }), { target: { value: '12' } })
+    await user.click(screen.getByLabelText('Personalizado'))
+    expect(screen.queryByLabelText('Cor da roda')).toBeNull()
     fireEvent.input(screen.getByLabelText('Analógico direito · LED 3'), { target: { value: '#ff0000' } })
     expect(screen.getByLabelText('Analógico direito · LED 3')).toHaveAttribute('data-changed')
     await user.click(screen.getByRole('button', { name: 'Revisar e gravar' }))
@@ -443,6 +464,7 @@ describe('analógicos, gatilhos e LED', () => {
   it('velocidade da roda fora de 1 a 15 trava a gravação', async () => {
     const { user } = await demo()
     await user.click(tile('LEDs'))
+    await user.click(screen.getByLabelText('Roda'))
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Velocidade da roda (valor)' }), { target: { value: '40' } })
     expect(bar()).toHaveTextContent('slots/0/led_hotwheel/speed: velocidade vai de 1 a 15')
     expect(screen.getByRole('button', { name: 'Revisar e gravar' })).toBeDisabled()
@@ -452,11 +474,13 @@ describe('analógicos, gatilhos e LED', () => {
     const { t, user } = await demo()
     await user.click(tile('LEDs'))
     expect(screen.getByLabelText('Dinâmico')).toBeChecked()
-    await user.click(screen.getByLabelText('Desligado'))
     // input type=color não aceita digitação no jsdom, vai pelo evento
     fireEvent.input(screen.getByLabelText('Cor do efeito'), { target: { value: '#00ff00' } })
     await user.click(screen.getByRole('button', { name: 'Fundo do efeito: #0a84ff' }))
     expect(screen.getByLabelText('Fundo do efeito')).toHaveValue('#0a84ff')
+    await user.click(screen.getByLabelText('Desligado'))
+    expect(screen.queryByLabelText('Cor do efeito')).toBeNull()
+    expect(screen.getByText('Com os LEDs desligados não tem cor pra escolher.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Revisar e gravar' }))
     expect(changes()).toContain('Tema de LED Dinâmico → Desligado')
     expect(changes()).toContain('Perfil 1 · led_dynamic/color #260032 → #00ff00')
@@ -622,7 +646,6 @@ describe('acabamento da interface', () => {
     setup()
     expect(noTranslate(screen.getByText('8BitDo Ultimate 2', { selector: '.brand *' }))).not.toBeNull()
     expect(noTranslate(screen.getByText('8BitDo Ultimate 2', { selector: 'h1 *' }))).not.toBeNull()
-    expect(noTranslate(screen.getByText('WebHID', { selector: '.eyebrow *' }))).not.toBeNull()
     expect(noTranslate(screen.getByText(/ATTRS/))).not.toBeNull()
     expect(noTranslate(document.querySelector('svg.pad'))).not.toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Abrir modo demo' }))
@@ -680,6 +703,28 @@ describe('acabamento da interface', () => {
   })
 })
 
+describe('cor da página', () => {
+  const swatch = (name: string) => screen.getByRole('radio', { name })
+
+  it('verde-água por padrão; a escolha vale na hora e fica salva', async () => {
+    localStorage.setItem('accent', 'roxo-que-não-existe')
+    const { user } = setup()
+    expect(document.documentElement.dataset.accent).toBe('teal')
+    expect(swatch('Verde-água')).toBeChecked()
+    await user.click(swatch('Lima'))
+    expect(document.documentElement.dataset.accent).toBe('lime')
+    expect(localStorage.getItem('accent')).toBe('lime')
+    expect(swatch('Lima')).toBeChecked()
+  })
+
+  it('abre com a cor salva', () => {
+    localStorage.setItem('accent', 'violet')
+    setup()
+    expect(document.documentElement.dataset.accent).toBe('violet')
+    expect(swatch('Violeta')).toBeChecked()
+  })
+})
+
 describe('idioma', () => {
   const pick = () => screen.getByRole('combobox', { name: 'Idioma' })
 
@@ -690,7 +735,6 @@ describe('idioma', () => {
     await user.selectOptions(pick(), 'en')
     expect(localStorage.getItem('lang')).toBe('en')
     expect(document.documentElement.lang).toBe('en')
-    expect(document.title).toBe('8BitDo Ultimate 2 in your browser')
     // o status guardado em português aparece traduzido
     expect(status()).toHaveTextContent('Settings read from the controller.')
     expect(tile('Buttons')).toBeInTheDocument()
@@ -703,7 +747,7 @@ describe('idioma', () => {
     Object.defineProperty(navigator, 'languages', { value: ['es-MX', 'es'], configurable: true })
     try {
       const { user } = setup()
-      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('8BitDo Ultimate 2 en el navegador')
+      expect(screen.getByRole('button', { name: 'Abrir modo demo' })).toBeInTheDocument()
       expect(document.documentElement.lang).toBe('es')
       await user.click(screen.getByRole('button', { name: 'Abrir modo demo' }))
       await screen.findByText('Configuración leída del control.')

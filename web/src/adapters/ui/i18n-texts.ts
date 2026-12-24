@@ -3,12 +3,6 @@ type Row = readonly [en: string, es: string]
 
 export const UI: Readonly<Record<string, Row>> = {
   // tela inicial
-  'nada pra instalar': ['nothing to install', 'nada que instalar'],
-  'no navegador': ['in your browser', 'en el navegador'],
-  'Remapeia botões, ajusta analógicos, gatilhos e LEDs do controle direto no Chrome ou Edge. Toda edição fica na tela até você revisar a lista de mudanças e confirmar.': [
-    'Remap buttons and tune the sticks, triggers and LEDs of your controller right in Chrome or Edge. Every edit stays on screen until you review the list of changes and confirm.',
-    'Reasigna botones y ajusta los sticks, gatillos y LEDs del control directo en Chrome o Edge. Cada cambio se queda en pantalla hasta que revises la lista de cambios y confirmes.',
-  ],
   'Seu navegador não tem WebHID. Use Chrome ou Edge no desktop pra falar com o controle, ou abra o modo demo.': [
     'Your browser has no WebHID. Use Chrome or Edge on a computer to talk to the controller, or open the demo mode.',
     'Tu navegador no tiene WebHID. Usa Chrome o Edge en una computadora para hablar con el control, o abre el modo demo.',
@@ -16,10 +10,6 @@ export const UI: Readonly<Record<string, Row>> = {
   'Conectar controle': ['Connect controller', 'Conectar control'],
   'Abrir modo demo': ['Open demo mode', 'Abrir modo demo'],
   'Linux: o Chrome precisa da regra udev': ['Linux: Chrome needs the udev rule', 'Linux: Chrome necesita la regla udev'],
-  'Sem ela o Chrome não consegue abrir o hidraw do controle. É a mesma regra do 8bitdo-ultimate2-linux:': [
-    'Without it Chrome cannot open the controller’s hidraw device. It is the same rule as in 8bitdo-ultimate2-linux:',
-    'Sin ella Chrome no puede abrir el hidraw del control. Es la misma regla de 8bitdo-ultimate2-linux:',
-  ],
   'Salve em': ['Save it to', 'Guárdala en'],
   ', rode': [', run', ', ejecuta'],
   'e reconecte o controle.': ['and reconnect the controller.', 'y vuelve a conectar el control.'],
@@ -102,12 +92,7 @@ export const UI: Readonly<Record<string, Row>> = {
   'Personalizado': ['Custom', 'Personalizado'],
   'Desligado': ['Off', 'Apagado'],
   'desconhecido': ['unknown', 'desconocido'],
-  'Frente': ['Face', 'Frontales'],
-  'Ombros e gatilhos': ['Shoulders and triggers', 'Hombros y gatillos'],
   'D-pad': ['D-pad', 'Cruceta'],
-  'Centro': ['Center', 'Centro'],
-  'Clique dos analógicos': ['Stick clicks', 'Clic de los sticks'],
-  'Traseiros': ['Back', 'Traseros'],
   'Esse perfil tá vazio no controle.': ['This profile is empty on the controller.', 'Este perfil está vacío en el control.'],
   'Criar com os padrões do app': ['Create with the app defaults', 'Crear con los valores de la app'],
   '{label} (valor)': ['{label} (value)', '{label} (valor)'],
@@ -128,11 +113,6 @@ export const UI: Readonly<Record<string, Row>> = {
   'Inverter {axis}': ['Invert {axis}', 'Invertir {axis}'],
   'Os dois': ['Both', 'Ambos'],
   'Tema de LED (global)': ['LED theme (global)', 'Tema de LED (global)'],
-  'O tema vale pros três perfis; as cores de cada tema abaixo são deste perfil. Os anéis do desenho mostram o resultado.': [
-    'The theme applies to all three profiles; the colors of each theme below belong to this profile. The rings in the drawing show the result.',
-    'El tema aplica a los tres perfiles; los colores de cada tema de abajo son de este perfil. Los anillos del dibujo muestran el resultado.',
-  ],
-  'em uso': ['in use', 'en uso'],
   'Cor da roda': ['Wheel color', 'Color de la rueda'],
   'Fundo da roda': ['Wheel background', 'Fondo de la rueda'],
   'Velocidade da roda': ['Wheel speed', 'Velocidad de la rueda'],
@@ -203,6 +183,22 @@ export const UI: Readonly<Record<string, Row>> = {
   'Repetições': ['Repeats', 'Repeticiones'],
   'Repetir até apertar de novo': ['Repeat until pressed again', 'Repetir hasta presionar de nuevo'],
   'Tirar o passo {n}': ['Remove step {n}', 'Quitar el paso {n}'],
+  'Verde-água': ['Teal', 'Verde agua'],
+  'Âmbar': ['Amber', 'Ámbar'],
+  'Violeta': ['Violet', 'Violeta'],
+  'Coral': ['Coral', 'Coral'],
+  'Lima': ['Lime', 'Lima'],
+  'Cor da página': ['Page color', 'Color de la página'],
+  'Copiado': ['Copied', 'Copiado'],
+  'Copiar': ['Copy', 'Copiar'],
+  'Lado esquerdo do controle': ['Left side of the controller', 'Lado izquierdo del control'],
+  'Lado direito do controle': ['Right side of the controller', 'Lado derecho del control'],
+  'Clique num botão do mapa e escolha o q ele envia.': ['Click a button on the map and pick what it sends.', 'Haz clic en un botón del mapa y elige qué envía.'],
+  'PL e PR ficam atrás, nas pegadas; L4 e R4 do lado do LB e do RB.': ['PL and PR are on the back, on the grips; L4 and R4 sit next to LB and RB.', 'PL y PR están atrás, en los agarres; L4 y R4 junto a LB y RB.'],
+  'O giroscópio só age no modo XInput e só enquanto o botão de ativação tá apertado (ou depois de apertar, no modo liga/desliga). Aí mexer o controle move o analógico escolhido.': ['The gyro only works in XInput mode, and only while the activation button is held (or after pressing it, in toggle mode). Then moving the controller moves the chosen stick.', 'El giroscopio solo funciona en modo XInput y solo mientras mantienes presionado el botón de activación (o después de presionarlo, en modo encender/apagar). Entonces mover el control mueve el stick elegido.'],
+  'Ajustes: {theme}': ['Settings: {theme}', 'Ajustes: {theme}'],
+  'O tema vale pros três perfis; as cores são deste perfil. Os anéis do desenho mostram o resultado.': ['The theme applies to all three profiles; the colors belong to this profile. The rings in the drawing show the result.', 'El tema vale para los tres perfiles; los colores son de este perfil. Los anillos del dibujo muestran el resultado.'],
+  'Com os LEDs desligados não tem cor pra escolher.': ['With the LEDs off there is no color to pick.', 'Con los LEDs apagados no hay color que elegir.'],
 }
 
 // mensagens fixas q chegam do domain/application/adapters via Error.message

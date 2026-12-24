@@ -26,11 +26,33 @@ export const firmware = ({ info }: Snapshot) => `${(info.firmware / 100).toFixed
 
 const KEY_NAMES = [...new Set(Object.values(KEYCODES))]
 type Button = (typeof BUTTONS)[number]
-// P1/P2 são as borboletas de trás, P3/P4 os botões pequenos do lado do LB/RB (docs/PROTOCOL.md)
-const GROUPS: [string, Button[]][] = [
-  [msg('Frente'), ['A', 'B', 'X', 'Y']], [msg('Ombros e gatilhos'), ['LB', 'RB', 'LT', 'RT', 'P3', 'P4']], [msg('D-pad'), ['Up', 'Down', 'Left', 'Right']],
-  [msg('Centro'), ['Select', 'Start', 'Star', 'Home']], [msg('Clique dos analógicos'), ['L3', 'R3']], [msg('Traseiros'), ['P1', 'P2']],
+// cada botão no lugar dele no controle, em % do mapa (x, y). P1/P2 são as borboletas de trás (ficam embaixo, nas
+// pegadas), P3/P4 os botões pequenos do lado do LB/RB (docs/PROTOCOL.md)
+const MAP: [Button, number, number][] = [
+  ['LT', 14, 7], ['LB', 23, 18], ['P3', 33, 9], ['P4', 67, 9], ['RB', 77, 18], ['RT', 86, 7],
+  ['L3', 25, 39], ['Up', 36, 51], ['Left', 28, 61], ['Right', 44, 61], ['Down', 36, 71],
+  ['Select', 42, 34], ['Home', 50, 22], ['Start', 58, 34], ['Star', 58, 49],
+  ['Y', 77, 27], ['X', 70, 39], ['B', 84, 39], ['A', 77, 51], ['R3', 64, 64], ['P2', 20, 87], ['P1', 80, 87],
 ]
+// contorno do controle atrás do mapa (viewBox 600x330)
+const OUTLINE = 'M150 40C220 22 380 22 450 40C540 62 586 170 586 248C586 318 528 336 488 298C450 262 420 244 300 244C180 244 150 262 112 298C72 336 14 318 14 248C14 170 60 62 150 40Z'
+
+// atalhos em volta do desenho: abrem o painel e levam o foco pro campo (raw: nome de botão, não traduz)
+export interface Part { label: string; raw?: boolean; panel: PanelKey; field: string }
+export const PARTS: Record<'left' | 'right', Part[]> = {
+  left: [
+    { label: 'LT · LB', raw: true, panel: 'triggers', field: 'triggers-left_start' },
+    { label: msg('Analógico esquerdo'), panel: 'sticks', field: 'sticks-left_start' },
+    { label: msg('D-pad'), panel: 'buttons', field: 'map-Up' },
+    { label: 'L4 · PL', raw: true, panel: 'buttons', field: 'map-P3' },
+  ],
+  right: [
+    { label: 'RT · RB', raw: true, panel: 'triggers', field: 'triggers-right_start' },
+    { label: 'A B X Y', raw: true, panel: 'buttons', field: 'map-A' },
+    { label: msg('Analógico direito'), panel: 'sticks', field: 'sticks-right_start' },
+    { label: 'R4 · PR', raw: true, panel: 'buttons', field: 'map-P4' },
+  ],
+}
 const ALIAS: Partial<Record<Button, [string, string]>> = { P1: ['PR', 'P1'], P2: ['PL', 'P2'], P3: ['L4', 'P3'], P4: ['R4', 'P4'] }
 const PRESETS = ['#7c3aed', '#ff2d75', '#ff8a00', '#ffd60a', '#30d158', '#00c7be', '#0a84ff', '#ffffff']
 
@@ -43,7 +65,20 @@ interface Props {
   macroIo: MacroIo
 }
 
-export function Editor({ state, dispatch, panel, onPanel, changed, macroIo }: Props) {
+// as categorias numa fileira de chips logo embaixo do desenho
+export function Categories({ panel, onPanel }: Pick<Props, 'panel' | 'onPanel'>) {
+  return (
+    <nav className="tiles" aria-label={t('Categorias')}>
+      {PANELS.map(([key, name]) => (
+        <button key={key} type="button" className="tile" aria-pressed={key === panel} onClick={() => onPanel(key)}>
+          {ICONS[key]}<span>{t(name)}</span>
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+export function Editor({ state, dispatch, panel, changed, macroIo }: Omit<Props, 'onPanel'>) {
   const doc = state.doc as ConfigDoc
   const n = state.profile
   const slot = doc.slots[n]
@@ -70,20 +105,11 @@ export function Editor({ state, dispatch, panel, onPanel, changed, macroIo }: Pr
   }
 
   return (
-    <>
-      <div className="tiles" role="group" aria-label={t('Categorias')}>
-        {PANELS.map(([key, name]) => (
-          <button key={key} type="button" className="tile" aria-pressed={key === panel} onClick={() => onPanel(key)}>
-            {ICONS[key]}<span>{t(name)}</span>
-          </button>
-        ))}
-      </div>
-      <section className="panel" aria-labelledby="panel-title">
-        <h2 id="panel-title">{title}</h2>
-        {slot.flag !== 'enabled' && empty}
-        {(slot.flag === 'enabled' || panel === 'profile') && body[panel]()}
-      </section>
-    </>
+    <section className="panel" aria-labelledby="panel-title">
+      <h2 id="panel-title">{title}</h2>
+      {slot.flag !== 'enabled' && empty}
+      {(slot.flag === 'enabled' || panel === 'profile') && body[panel]()}
+    </section>
   )
 }
 
@@ -95,28 +121,29 @@ interface Ctx {
 
 const mark = (on: boolean) => (on ? { 'data-changed': '' } : {})
 
+// o mapa: cada botão no lugar dele; clicar nele abre direto a lista do q ele envia (o select fica por cima, invisível)
 function Buttons({ slot, edit, dirty }: Ctx) {
   return (
-    <div className="groups">
-      {GROUPS.map(([group, buttons]) => (
-        <fieldset key={group} className="card">
-          <legend>{t(group)}</legend>
-          {buttons.map((b) => {
-            const value = slot.mapping[b] as string
-            const alias = ALIAS[b]
-            return (
-              <div key={b} className="remap" translate="no" {...mark(dirty(`mapping/${b}`))}>
-                <label htmlFor={`map-${b}`} className="key">{alias ? <>{alias[0]} <small>({alias[1]})</small></> : b}</label>
-                <span className="to" aria-hidden="true">{ICONS.arrow}</span>
-                <select id={`map-${b}`} value={value} onChange={(e) => edit((s) => void (s.mapping[b] = e.target.value))}>
-                  {(KEY_NAMES.includes(value) ? KEY_NAMES : [value, ...KEY_NAMES]).map((k) => <option key={k} value={k}>{k}</option>)}
-                </select>
-              </div>
-            )
-          })}
-        </fieldset>
-      ))}
-    </div>
+    <>
+      <p className="hint">{t('Clique num botão do mapa e escolha o q ele envia.')}</p>
+      <div className="button-map" translate="no">
+        <svg viewBox="0 0 600 330" aria-hidden="true"><path d={OUTLINE} /></svg>
+        {MAP.map(([b, x, y]) => {
+          const value = slot.mapping[b] as string
+          const alias = ALIAS[b]
+          return (
+            <div key={b} className={`bkey face-${b}${b.startsWith('P') ? ' back' : ''}`} style={{ left: `${x}%`, top: `${y}%` }} {...mark(dirty(`mapping/${b}`))}>
+              <label htmlFor={`map-${b}`}>{alias ? <>{alias[0]} <small>({alias[1]})</small></> : b}</label>
+              {value !== b && <span className="sends" aria-hidden="true">→ {value}</span>}
+              <select id={`map-${b}`} value={value} onChange={(e) => edit((s) => void (s.mapping[b] = e.target.value))}>
+                {(KEY_NAMES.includes(value) ? KEY_NAMES : [value, ...KEY_NAMES]).map((k) => <option key={k} value={k}>{k}</option>)}
+              </select>
+            </div>
+          )
+        })}
+      </div>
+      <p className="hint">{t('PL e PR ficam atrás, nas pegadas; L4 e R4 do lado do LB e do RB.')}</p>
+    </>
   )
 }
 
@@ -183,7 +210,7 @@ function Ranges({ sec, ...ctx }: Ctx & { sec: Sec }) {
   const { max, unit, both } = RANGES[sec]
   const pct = (v: number) => (Math.min(v, max) / max) * 100
   return (
-    <div className="cards">
+    <div className={sec === 'sticks' ? 'cards pair' : 'cards'}>
       {SIDES.map(([side, k, name]) => {
         const short = `${k}${unit}`
         const value = (end: 'start' | 'end') => slot[sec][`${side}_${end}`]
@@ -278,6 +305,10 @@ function Gyro({ slot, edit, dirty }: Ctx) {
   const key = Object.entries(GYRO_KEYS).find(([, c]) => hex8(c) === g.keys_map)?.[0] ?? 'RT'
   return (
     <div className="cards">
+      <p className="note wide">
+        {ICONS.alert}
+        <span>{t('O giroscópio só age no modo XInput e só enquanto o botão de ativação tá apertado (ou depois de apertar, no modo liga/desliga). Aí mexer o controle move o analógico escolhido.')}</span>
+      </p>
       <fieldset className="card" {...mark(dirty('sixaxis/mapping_type') || dirty('sixaxis/flag'))}>
         <legend>{t('Giroscópio (6 eixos)')}</legend>
         <Radios name="gyro-type" options={GYRO_TYPES.map(([v, l]) => [v, t(l)])} value={type}
@@ -325,10 +356,10 @@ function ColorField({ id, label, value, changed, onChange }: { id: string; label
   )
 }
 
-// os três temas têm cores próprias guardadas no perfil; o tema ativo é global e decide qual delas o controle mostra
+// os três temas têm cores próprias guardadas no perfil; o tema ativo é global e decide qual delas o controle mostra,
+// então a tela só mostra os ajustes do tema escolhido
 function Leds({ slot, edit, dirty, theme, onTheme }: Ctx & { theme: number | null; onTheme: (t: number) => void }) {
-  const card = (n: number) => `card${theme === n ? ' active' : ''}`
-  const title = (n: number) => <h3>{themeLabel(n)}{theme === n && <small>{` · ${t('em uso')}`}</small>}</h3>
+  const title = (n: number) => <h3>{t('Ajustes: {theme}', { theme: themeLabel(n) })}</h3>
   const single = slot.led_single.colors
   return (
     <div className="cards">
@@ -342,16 +373,17 @@ function Leds({ slot, edit, dirty, theme, onTheme }: Ctx & { theme: number | nul
             </label>
           ))}
         </div>
-        <p className="hint">{t('O tema vale pros três perfis; as cores de cada tema abaixo são deste perfil. Os anéis do desenho mostram o resultado.')}</p>
+        <p className="hint">{t('O tema vale pros três perfis; as cores são deste perfil. Os anéis do desenho mostram o resultado.')}</p>
       </fieldset>
-      <div className={card(2)}>
+      {(theme === null || theme === 5) && <p className="hint wide">{t('Com os LEDs desligados não tem cor pra escolher.')}</p>}
+      {theme === 2 && <div className="card wide">
         {title(2)}
         <ColorField id="led-color" label={t('Cor do efeito')} value={slot.led_dynamic.color} changed={dirty('led_dynamic/color')}
           onChange={(c) => edit((s) => void (s.led_dynamic.color = c))} />
         <ColorField id="led-bg_color" label={t('Fundo do efeito')} value={slot.led_dynamic.bg_color} changed={dirty('led_dynamic/bg_color')}
           onChange={(c) => edit((s) => void (s.led_dynamic.bg_color = c))} />
-      </div>
-      <div className={card(3)}>
+      </div>}
+      {theme === 3 && <div className="card wide">
         {title(3)}
         <ColorField id="hot-color" label={t('Cor da roda')} value={slot.led_hotwheel.color} changed={dirty('led_hotwheel/color')}
           onChange={(c) => edit((s) => void (s.led_hotwheel.color = c))} />
@@ -359,8 +391,8 @@ function Leds({ slot, edit, dirty, theme, onTheme }: Ctx & { theme: number | nul
           onChange={(c) => edit((s) => void (s.led_hotwheel.bg_color = c))} />
         <Slider id="hot-speed" label={t('Velocidade da roda')} min={1} max={15} value={slot.led_hotwheel.speed} changed={dirty('led_hotwheel/speed')}
           onChange={(v) => edit((s) => void (s.led_hotwheel.speed = v))} />
-      </div>
-      <div className={`${card(4)} wide`}>
+      </div>}
+      {theme === 4 && <div className="card wide">
         {title(4)}
         <ColorField id="single-all" label={t('Todos os LEDs')} value={single[0] as string} changed={false}
           onChange={(c) => edit((s) => void (s.led_single.colors = s.led_single.colors.map(() => c)))} />
@@ -382,7 +414,7 @@ function Leds({ slot, edit, dirty, theme, onTheme }: Ctx & { theme: number | nul
             </fieldset>
           ))}
         </div>
-      </div>
+      </div>}
     </div>
   )
 }

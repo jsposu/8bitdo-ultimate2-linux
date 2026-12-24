@@ -1,24 +1,20 @@
 // O controle de frente, com a forma do de verdade (as coordenadas do gui/geometry.py) em preto fosco com luz e sombra.
-// Com onJump ganha as legendas, cada uma leva pro campo dela. Com input acende o q tá apertado; com onPress (demo)
+// Com input acende o q tá apertado; com onPress (demo)
 // o ponteiro aperta. Os anéis de LED em volta dos analógicos animam sozinhos com as cores de `leds`.
 import { memo, useEffect, useRef, useState } from 'react'
-import type { CSSProperties, RefObject } from 'react'
+import type { RefObject } from 'react'
 import { IDLE } from '../../domain/live-input'
 import type { LiveInput } from '../../domain/live-input'
 import { LED_COUNT, mix } from '../../domain/led-frame'
 import type { InputDrain } from '../../application/ports'
 import {
-  CALLOUTS, DECOR, DECOR_SQUARE, DETAILS, DPAD, DPAD_ARMS, DPAD_CROSS, DPAD_X, H, OX, PADDLES, ROUND, SHOULDERS, SHOULDER_PARTS,
+  DECOR, DECOR_SQUARE, DETAILS, DPAD, DPAD_ARMS, DPAD_CROSS, DPAD_X, H, OX, PADDLES, ROUND, SHOULDERS, SHOULDER_PARTS,
   SHOULDER_TEXT, STICKS, TRIGGERS, TRIGGER_BOTTOM, TRIGGER_SPAN, W, arc, closedPath, openPath, BODY,
 } from './pad-geometry'
-import type { Callout, PadPart } from './pad-geometry'
-import { t } from './i18n'
+import type { PadPart } from './pad-geometry'
 
-const FULL = W + 2 * OX
 const TOP = -4
 const TALL = H + 8
-// a ponta da legenda fica 14 unidades antes do desenho, igual o app
-const EDGE = OX - 14
 // quanto o miolo do analógico anda com o eixo no fim, em unidades do desenho
 const THROW = 8
 // anel de luz: lado da caixa (unidades do desenho) com o anel inteiro e o brilho dele; a faixa em si fica no raio ~42
@@ -219,59 +215,24 @@ function useLeds(box: RefObject<HTMLDivElement | null>, leds: LedSource) {
   }, [box])
 }
 
-export function Pad({ onJump, input = IDLE, held = null, onPress, leds = IDLE_LEDS }: Partial<Live> & {
-  onJump?: (c: Callout) => void
-  leds?: LedSource
-}) {
+export function Pad({ input = IDLE, held = null, onPress, leds = IDLE_LEDS }: Partial<Live> & { leds?: LedSource }) {
   const box = useRef<HTMLDivElement>(null)
   useLeds(box, leds)
-  const live = { input, held, onPress }
-  const cls = onPress ? 'pad press' : 'pad'
-  if (!onJump) {
-    return (
-      <div ref={box} className="pad-box">
-        <svg className={cls} viewBox={`${OX} ${TOP} ${W} ${TALL}`} aria-hidden="true">
-          <Defs />
-          <Drawing {...live} />
-        </svg>
-        <Rings x0={OX} width={W} />
-      </div>
-    )
-  }
   return (
-    <div className="stage-clip" translate="no">
-      <div ref={box} className="stage">
-        <svg className={cls} viewBox={`0 ${TOP} ${FULL} ${TALL}`} aria-hidden="true">
-          <Defs />
-          <Drawing {...live} />
-          <g className="callout-lines">
-            {CALLOUTS.map(({ label, side, y, to }) => {
-              const edge = side === 'l' ? EDGE : FULL - EDGE
-              const bend = side === 'l' ? OX : FULL - OX
-              return (
-                <g key={label}>
-                  <path d={`M${edge} ${y}H${bend}L${to[0] + OX} ${to[1]}`} />
-                  <circle cx={to[0] + OX} cy={to[1]} r={3} />
-                </g>
-              )
-            })}
-          </g>
-        </svg>
-        <Rings x0={0} width={FULL} />
-        {CALLOUTS.map((c) => {
-          const style: CSSProperties = { top: pct(c.y - TOP, TALL), [c.side === 'l' ? 'right' : 'left']: pct(FULL - EDGE, FULL) }
-          return <button key={c.label} type="button" className={`callout ${c.side}`} style={style} onClick={() => onJump(c)}>{t(c.label)}</button>
-        })}
-      </div>
+    <div ref={box} className="pad-box" translate="no">
+      <svg className={onPress ? 'pad press' : 'pad'} viewBox={`${OX} ${TOP} ${W} ${TALL}`} aria-hidden="true">
+        <Defs />
+        <Drawing input={input} held={held} onPress={onPress} />
+      </svg>
+      <Rings x0={OX} width={W} />
     </div>
   )
 }
 
 // Só esse pedaço re-renderiza com o controle, e no máximo uma vez por quadro: o dreno lê a cada 16 ms.
-export function LivePad({ source, demo = false, onJump, leds }: {
+export function LivePad({ source, demo = false, leds }: {
   source: Pick<InputDrain, 'onInput'>
   demo?: boolean
-  onJump?: (c: Callout) => void
   leds?: LedSource
 }) {
   const [input, setInput] = useState(IDLE)
@@ -293,5 +254,5 @@ export function LivePad({ source, demo = false, onJump, leds }: {
     }
   }, [source])
 
-  return <Pad onJump={onJump} input={input} held={held} onPress={demo ? setHeld : undefined} leds={leds} />
+  return <Pad input={input} held={held} onPress={demo ? setHeld : undefined} leds={leds} />
 }
