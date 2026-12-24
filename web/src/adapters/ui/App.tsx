@@ -5,12 +5,13 @@ import type { ConfigSession, Plan, Snapshot } from '../../application/config-ses
 import { ledFrame } from '../../domain/led-frame'
 import type { ConfigDoc } from '../../domain/types'
 import type { ProfileIndex } from '../../domain/values'
-import { Editor, activeProfile, firmware, profileName } from './Editor'
+import { Categories, Editor, PARTS, activeProfile, firmware, profileName } from './Editor'
+import type { Part } from './Editor'
 import { HTML_LANG, LANGS, LANG_KEY, msg, pickLang, setLang, t, tr } from './i18n'
 import type { Lang } from './i18n'
 import { ICONS } from './icons'
 import { LivePad } from './Pad'
-import type { Callout, PanelKey } from './pad-geometry'
+import type { PanelKey } from './pad-geometry'
 import type { MacroIo } from './Macros'
 import { Review } from './Review'
 import { initial, reducer } from './state'
@@ -40,8 +41,35 @@ function startLang(): Lang {
 function applyLang(lang: Lang) {
   setLang(lang)
   document.documentElement.lang = HTML_LANG[lang]
-  document.title = `8BitDo Ultimate 2 ${t('no navegador')}`
 }
+
+// cor de destaque da página (os botões, as abas, os realces): verde-água é o padrão; a escolha fica salva no navegador
+export const ACCENTS: [string, string, string][] = [
+  ['teal', msg('Verde-água'), '#00acac'], ['amber', msg('Âmbar'), '#f5a524'], ['violet', msg('Violeta'), '#a78bfa'],
+  ['coral', msg('Coral'), '#ff7a6e'], ['lime', msg('Lima'), '#a3e635'],
+]
+export const ACCENT_KEY = 'accent'
+
+function startAccent(): string {
+  const saved = localStorage.getItem(ACCENT_KEY)
+  const accent = ACCENTS.some(([k]) => k === saved) ? (saved as string) : 'teal'
+  document.documentElement.dataset.accent = accent
+  return accent
+}
+
+function Accents({ value, onPick }: { value: string; onPick: (a: string) => void }) {
+  return (
+    <div className="accents" role="radiogroup" aria-label={t('Cor da página')}>
+      {ACCENTS.map(([k, name, color]) => (
+        <label key={k} title={t(name)} style={{ background: color }}>
+          <input type="radio" name="accent" aria-label={t(name)} checked={value === k} onChange={() => onPick(k)} />
+        </label>
+      ))}
+    </div>
+  )
+}
+
+const UDEV_FILE = '/etc/udev/rules.d/70-8bitdo-u2.rules'
 
 // mesmo --bg do styles.css, pra barra do navegador no celular acompanhar a página
 const THEME_COLOR = { light: '#dfdedc', dark: '#000000' }
@@ -58,15 +86,13 @@ function flipTheme() {
 
 function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; onConnect: (demo: boolean) => void }) {
   const { supported } = wiring
+  const [copied, setCopied] = useState(false)
+  const copy = () => navigator.clipboard.writeText(UDEV).then(() => setCopied(true), () => setCopied(false))
   return (
     <section className="hero">
-      <div className="hero-art" translate="no"><LivePad source={wiring} /></div>
+      <div className="hero-art"><LivePad source={wiring} /></div>
       <div className="hero-copy">
-        <p className="eyebrow"><span translate="no">WebHID</span> · {t('nada pra instalar')}</p>
-        <h1><span translate="no">8BitDo Ultimate 2</span> {t('no navegador')}</h1>
-        <p className="lead">
-          {t('Remapeia botões, ajusta analógicos, gatilhos e LEDs do controle direto no Chrome ou Edge. Toda edição fica na tela até você revisar a lista de mudanças e confirmar.')}
-        </p>
+        <h1 translate="no"><span>8BitDo Ultimate 2</span> <span className="accent-word">Linux</span></h1>
         {!supported && (
           <p role="alert" id="no-webhid" className="warn">
             {ICONS.alert}
@@ -80,11 +106,13 @@ function Landing({ wiring, busy, onConnect }: { wiring: Wiring; busy: boolean; o
           </button>
           <button type="button" className="big" disabled={busy} onClick={() => onConnect(true)}>{ICONS.flask}{t('Abrir modo demo')}</button>
         </div>
-        <details className="udev">
+        <details className="udev" open>
           <summary>{t('Linux: o Chrome precisa da regra udev')}</summary>
-          <p>{t('Sem ela o Chrome não consegue abrir o hidraw do controle. É a mesma regra do 8bitdo-ultimate2-linux:')}</p>
-          <pre translate="no"><code>{UDEV}</code></pre>
-          <p>{t('Salve em')} <code translate="no">/etc/udev/rules.d/70-8bitdo-u2.rules</code>{t(', rode')} <code translate="no">sudo udevadm control --reload</code> {t('e reconecte o controle.')}</p>
+          <p>{t('Salve em')} <code translate="no">{UDEV_FILE}</code>{t(', rode')} <code translate="no">sudo udevadm control --reload</code> {t('e reconecte o controle.')}</p>
+          <div className="copy-row">
+            <pre translate="no"><code>{UDEV}</code></pre>
+            <button type="button" onClick={copy}>{copied ? t('Copiado') : t('Copiar')}</button>
+          </div>
         </details>
       </div>
     </section>
@@ -97,6 +125,12 @@ export function App({ wiring }: { wiring: Wiring }) {
   const [panel, setPanel] = useState<PanelKey>('buttons')
   const [jump, setJump] = useState<{ field: string } | null>(null)
   const [lang, setLangState] = useState<Lang>(startLang)
+  const [accent, setAccent] = useState(startAccent)
+  const pickAccent = (a: string) => {
+    localStorage.setItem(ACCENT_KEY, a)
+    document.documentElement.dataset.accent = a
+    setAccent(a)
+  }
   const pickLanguage = (l: Lang) => {
     localStorage.setItem(LANG_KEY, l)
     applyLang(l)
@@ -179,10 +213,19 @@ export function App({ wiring }: { wiring: Wiring }) {
     URL.revokeObjectURL(url)
   }
 
-  function onJump(c: Callout) {
+  function onJump(c: Part) {
     setPanel(c.panel)
     setJump({ field: c.field })
   }
+  const parts = (side: 'left' | 'right') => (
+    <nav className={`parts ${side}`} aria-label={side === 'left' ? t('Lado esquerdo do controle') : t('Lado direito do controle')}>
+      {PARTS[side].map((c) => (
+        <button key={c.field} type="button" className="part" aria-pressed={c.panel === panel} onClick={() => onJump(c)} translate={c.raw ? 'no' : undefined}>
+          {c.raw ? c.label : t(c.label)}
+        </button>
+      ))}
+    </nav>
+  )
 
   const doc = s.doc as ConfigDoc
   const show = pending && ('problem' in pending || pending.count > 0)
@@ -204,7 +247,6 @@ export function App({ wiring }: { wiring: Wiring }) {
       <header className="topbar" inert={review}>
         <div className="brand">
           <span translate="no">8BitDo Ultimate 2</span>
-          <span className="tag">Web</span>
         </div>
         {/* perfil editado num menu à esquerda, com o tema do lado; o idioma fica na ponta direita */}
         {snap && (
@@ -218,6 +260,7 @@ export function App({ wiring }: { wiring: Wiring }) {
         <button type="button" className="icon-btn theme-toggle" aria-label={t('Mudar tema')} title={t('Mudar tema claro/escuro')} onClick={flipTheme}>
           {ICONS.theme}
         </button>
+        <Accents value={accent} onPick={pickAccent} />
         <select className="lang-pick" aria-label={t('Idioma')} value={lang} onChange={(e) => pickLanguage(e.target.value as Lang)}>
           {LANGS.map(([l, name]) => <option key={l} value={l} lang={HTML_LANG[l]}>{name}</option>)}
         </select>
@@ -233,10 +276,16 @@ export function App({ wiring }: { wiring: Wiring }) {
         ) : (
           <>
             <section className="device" aria-labelledby="device-title">
-              <h1 id="device-title" translate="no">Ultimate 2</h1>
+              <h1 id="device-title" translate="no">8BitDo Ultimate 2 Linux</h1>
               <p className="sub">{t('Perfil ativo no controle: {name}', { name: activeProfile(snap.record.toDoc()) })}</p>
-              <LivePad source={session as ConfigSession} demo={s.demo} onJump={onJump}
-                leds={(time) => ledFrame(s.theme, doc.slots[s.profile], time)} />
+              <div className="pad-map">
+                {parts('left')}
+                <div className="pad-center">
+                  <LivePad source={session as ConfigSession} demo={s.demo} leds={(time) => ledFrame(s.theme, doc.slots[s.profile], time)} />
+                </div>
+                {parts('right')}
+              </div>
+              <Categories panel={panel} onPanel={setPanel} />
               <p className="hint">
                 <span>{s.demo ? t('Clique numa parte do desenho: ela acende como se fosse o controle.') : t('Aperte os botões do controle: eles acendem aqui.')}</span>{' '}
                 <span>{t('Os anéis mostram o tema e as cores de LED deste perfil.')}</span>
@@ -247,7 +296,7 @@ export function App({ wiring }: { wiring: Wiring }) {
                 <span>{s.demo ? t('Controle simulado') : t('Conectado via WebHID')}</span>
               </p>
             </section>
-            <Editor state={s} dispatch={dispatch} panel={panel} onPanel={setPanel} changed={changed} macroIo={{ ...macroIo, blocked: unsaved }} />
+            <Editor state={s} dispatch={dispatch} panel={panel} changed={changed} macroIo={{ ...macroIo, blocked: unsaved }} />
           </>
         )}
         <p className="site-links">
