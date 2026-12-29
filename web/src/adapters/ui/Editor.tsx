@@ -10,10 +10,9 @@ import type { ProfileIndex } from '../../domain/values'
 import { msg, t, tr } from './i18n'
 import { ICONS } from './icons'
 import { Macros } from './Macros'
-import { CX, DOT, DPAD, DPAD_ARM, DPAD_HALF, DPAD_WELL, FACE, HOME, HOME_RING, OUTLINE, PILL, PLAYER_LEDS, RING, SMALL, SMALL_R, STICKS } from './pad3d/shape'
-import type { Pt } from './pad3d/shape'
+import { BODY_PATH, CX, DOT, DPAD, DPAD_CROSS_PATH, DPAD_WELL, FACE, HOME, HOME_RING, PILL, PLAYER_LEDS, RING, SMALL, SMALL_R, STICKS } from './pad-geometry'
+import type { PanelKey, Pt } from './pad-geometry'
 import type { MacroIo } from './Macros'
-import type { PanelKey } from './pad-geometry'
 import type { Action, State } from './state'
 
 // nomes marcados com msg() ficam em português aqui e passam por t() na hora de mostrar
@@ -48,13 +47,8 @@ const MAP: [Button, Pt, Shape][] = [
 // a cruceta é a única q mostra seta no lugar do nome (o nome fica pro leitor de tela)
 const ARROW: Partial<Record<Button, string>> = { Up: '↑', Down: '↓', Left: '←', Right: '→' }
 const pct = (v: number, from: number, size: number) => `${(((v - from) / size) * 100).toFixed(2)}%`
-const BODY = `M${OUTLINE.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`
-const CROSS = (() => {
-  const [x, y] = DPAD
-  const [a, h] = [DPAD_ARM, DPAD_HALF]
-  const pts: Pt[] = [[-h, -a], [h, -a], [h, -h], [a, -h], [a, h], [h, h], [h, a], [-h, a], [-h, h], [-a, h], [-a, -h], [-h, -h]]
-  return `M${pts.map(([dx, dy]) => `${x + dx} ${y + dy}`).join('L')}Z`
-})()
+const BODY = BODY_PATH
+const CROSS = DPAD_CROSS_PATH
 
 // o controle desenhado atrás das teclas: contorno, anéis dos analógicos, cruceta, Home e os enfeites do meio
 function MapBody() {
@@ -141,7 +135,7 @@ export function Editor({ state, dispatch, panel, changed, macroIo }: Omit<Props,
   }
 
   return (
-    <section className="panel" aria-labelledby="panel-title">
+    <section key={panel} className="panel" aria-labelledby="panel-title">
       <h2 id="panel-title">{title}</h2>
       {slot.flag !== 'enabled' && empty}
       {(slot.flag === 'enabled' || panel === 'profile') && body[panel]()}

@@ -128,9 +128,6 @@ export const UI: Readonly<Record<string, Row>> = {
   ],
   'padrão (sem perfil custom)': ['default (no custom profile)', 'predeterminado (sin perfil personalizado)'],
 
-  // desenho
-  'Botões ABXY': ['ABXY buttons', 'Botones ABXY'],
-  'Traseiros PL / PR': ['Back PL / PR', 'Traseros PL / PR'],
   // vibração e giroscópio
   'Vibração': ['Rumble', 'Vibración'],
   'Giroscópio': ['Gyro', 'Giroscopio'],
@@ -194,15 +191,17 @@ export const UI: Readonly<Record<string, Row>> = {
   'Ajustes: {theme}': ['Settings: {theme}', 'Ajustes: {theme}'],
   'O tema vale pros três perfis; as cores são deste perfil. Os anéis do desenho mostram o resultado.': ['The theme applies to all three profiles; the colors belong to this profile. The rings in the drawing show the result.', 'El tema vale para los tres perfiles; los colores son de este perfil. Los anillos del dibujo muestran el resultado.'],
   'Com os LEDs desligados não tem cor pra escolher.': ['With the LEDs off there is no color to pick.', 'Con los LEDs apagados no hay color que elegir.'],
-  'Preto': ['Black', 'Negro'],
-  'Branco': ['White', 'Blanco'],
-  'Cor do controle': ['Controller color', 'Color del control'],
-  'Botão de perfil': ['Profile button', 'Botón de perfil'],
-  'Anel de LED': ['LED ring', 'Anillo de LED'],
-  'Clique pra ajustar': ['Click to adjust', 'Haz clic para ajustar'],
+  'Todos': ['All', 'Todo'],
+  'Frente': ['Front', 'Frente'],
+  'Topo': ['Top', 'Arriba'],
+  'Trás': ['Back', 'Atrás'],
+  'Vista do controle': ['Controller view', 'Vista del control'],
+  'Entrada ao vivo': ['Live input', 'Entrada en vivo'],
   'Como usar': ['How to use', 'Cómo usar'],
-  'Arraste pra girar.': ['Drag to rotate it.', 'Arrastra para girarlo.'],
-  'Arraste pra girar': ['Drag to rotate', 'Arrastra para girar'],
+  'Alterne entre Todos, Frente, Topo e Trás pra ver os gatilhos se movendo e os botões traseiros PL e PR.': [
+    'Switch between All, Front, Top and Back to see the triggers moving and the PL and PR back paddles.',
+    'Cambia entre Todo, Frente, Arriba y Atrás para ver los gatillos moviéndose y los botones traseros PL y PR.',
+  ],
   'Clique numa peça do controle pra abrir o ajuste dela.': ['Click a part of the controller to open its settings.', 'Haz clic en una parte del control para abrir su ajuste.'],
   'Aperte os botões do controle: eles acendem aqui. Clique numa peça pra abrir o ajuste dela.': ['Press the controller’s buttons: they light up here. Click a part to open its settings.', 'Presiona los botones del control: se iluminan aquí. Haz clic en una parte para abrir su ajuste.'],
 }

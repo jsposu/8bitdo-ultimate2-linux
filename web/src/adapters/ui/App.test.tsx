@@ -115,13 +115,13 @@ describe('tela inicial', () => {
 describe('tema claro e escuro', () => {
   it('a cor da barra do navegador (theme-color) acompanha o botão', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }))
-    document.head.innerHTML = '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#dfdedc"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">'
+    document.head.innerHTML = '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">'
     const metas = () => [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.getAttribute('content'))
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Mudar tema' }))
     expect(metas()).toEqual(['#000000', '#000000'])
     await user.click(screen.getByRole('button', { name: 'Mudar tema' }))
-    expect(metas()).toEqual(['#dfdedc', '#dfdedc'])
+    expect(metas()).toEqual(['#f5f5f7', '#f5f5f7'])
     document.head.innerHTML = ''
   })
 
@@ -539,7 +539,7 @@ describe('ações da sessão', () => {
 })
 
 describe('botões acendendo ao vivo', () => {
-  const part = (name: string) => document.querySelector(`svg.pad [data-part="${name}"]`) as Element
+  const part = (name: string) => (document.querySelector(`svg.pad[data-side="front"] [data-part="${name}"]`) ?? document.querySelector(`svg.pad [data-part="${name}"]`)) as Element
   const lit = (name: string) => part(name).classList.contains('lit')
   const HINT = 'Aperte os botões do controle: eles acendem aqui. Clique numa peça pra abrir o ajuste dela.'
 
@@ -583,11 +583,12 @@ describe('botões acendendo ao vivo', () => {
     expect(['B', 'A', 'Down', 'RB', 'Home', 'R3'].map(lit)).toEqual([false, false, false, true, true, true])
     expect(lit('LT')).toBe(true)
     expect(lit('RT')).toBe(false)
-    expect(part('LT').querySelector('clipPath rect')?.getAttribute('height')).toBe('17')
-    expect(part('RT').querySelector('clipPath rect')?.getAttribute('height')).toBe('0')
+    expect(part('LT')).toHaveAttribute('data-pull', '0.5')
+    expect((part('LT') as HTMLElement).style.transform).toBe('translateY(7px)')
+    expect(part('RT')).toHaveAttribute('data-pull', '0')
     // analógico mexido acende e mostra pra onde o dedão foi; o outro fica no centro
     expect(lit('L3')).toBe(true)
-    expect((part('L3').querySelector('.thumb') as HTMLElement).style.transform).toBe('translate(8px, -4px)')
+    expect((part('L3').querySelector('.thumb') as HTMLElement).style.transform).toBe('translate(22px, -11px)')
     expect((part('R3').querySelector('.thumb') as HTMLElement).style.transform).toBe('translate(0px, 0px)')
     // fora do demo o ponteiro não finge aperto
     fireEvent.pointerDown(part('A'))
@@ -606,7 +607,7 @@ describe('botões acendendo ao vivo', () => {
     fireEvent.pointerUp(part('A'))
     expect(lit('A')).toBe(false)
     fireEvent.pointerDown(part('RT'))
-    expect(part('RT').querySelector('clipPath rect')?.getAttribute('height')).toBe('34')
+    expect(part('RT')).toHaveAttribute('data-pull', '1')
     fireEvent.pointerLeave(part('RT'))
     expect(lit('RT')).toBe(false)
     fireEvent.pointerDown(part('L3'))
@@ -632,7 +633,7 @@ describe('botões acendendo ao vivo', () => {
     await user.click(summary)
     expect(menu.open).toBe(true)
     // clicar dentro do cartão não fecha
-    await user.click(screen.getByText('Arraste pra girar.'))
+    await user.click(screen.getByText('Alterne entre Todos, Frente, Topo e Trás pra ver os gatilhos se movendo e os botões traseiros PL e PR.'))
     expect(menu.open).toBe(true)
     await user.keyboard('{Shift}')
     expect(menu.open).toBe(true)

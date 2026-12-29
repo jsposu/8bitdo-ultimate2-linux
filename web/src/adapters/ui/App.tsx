@@ -8,12 +8,12 @@ import type { ConfigDoc } from '../../domain/types'
 import type { ProfileIndex } from '../../domain/values'
 import { Categories, Editor, PARTS, activeProfile, firmware, profileName } from './Editor'
 import type { Part } from './Editor'
-import { TARGET } from './pad3d/shape'
+import { LivePad } from './Pad'
+import { TARGET } from './pad-geometry'
+import type { PanelKey, Part as PadPickPart } from './pad-geometry'
 import { HTML_LANG, LANGS, LANG_KEY, msg, pickLang, setLang, t, tr } from './i18n'
 import type { Lang } from './i18n'
 import { ICONS } from './icons'
-import { LivePad } from './Pad'
-import type { PanelKey } from './pad-geometry'
 import type { MacroIo } from './Macros'
 import { Review } from './Review'
 import { initial, reducer } from './state'
@@ -74,7 +74,7 @@ function Accents({ value, onPick }: { value: string; onPick: (a: string) => void
 const UDEV_FILE = '/etc/udev/rules.d/70-8bitdo-u2.rules'
 
 // mesmo --bg do styles.css, pra barra do navegador no celular acompanhar a página
-const THEME_COLOR = { light: '#dfdedc', dark: '#000000' }
+const THEME_COLOR = { light: '#f5f5f7', dark: '#000000' }
 
 // sem escolha a página segue o prefers-color-scheme; o botão fixa o oposto do q tá na tela
 function flipTheme() {
@@ -313,11 +313,11 @@ export function App({ wiring }: { wiring: Wiring }) {
                 <div className="pad-center">
                   <HelpMenu>
                     <p>{s.demo ? t('Clique numa peça do controle pra abrir o ajuste dela.') : t('Aperte os botões do controle: eles acendem aqui. Clique numa peça pra abrir o ajuste dela.')}</p>
-                    <p>{t('Arraste pra girar.')}</p>
+                    <p>{t('Alterne entre Todos, Frente, Topo e Trás pra ver os gatilhos se movendo e os botões traseiros PL e PR.')}</p>
                     <p>{t('Os anéis mostram o tema e as cores de LED deste perfil.')}</p>
                     {!s.demo && <p className="help-warn">{t('L4, R4, PL, PR e ★ não acendem com o controle de verdade: no modo XInput ele não avisa o navegador quando você aperta eles.')}</p>}
                   </HelpMenu>
-                  <LivePad source={session as ConfigSession} demo={s.demo} onPick={(p) => onJump(TARGET[p])}
+                  <LivePad source={session as ConfigSession} demo={s.demo} onPick={(p: PadPickPart) => onJump(TARGET[p])}
                     leds={(time) => ledFrame(s.theme, doc.slots[s.profile], time)} />
                 </div>
                 {parts('right')}
