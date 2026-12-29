@@ -128,6 +128,5 @@ u2ctl backup orig.bin       # primero haz una copia; u2ctl --help muestra todos 
 
 Not affiliated with 8BitDo · No afiliado a 8BitDo. Technical docs / Documentación técnica: [docs/](docs/).
 
-Fork of / Fork de [MiguelSanzBr/8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux).
-License / Licencia: [GPL-3.0-or-later](LICENSE). The original code is MIT / El código original es MIT:
-[LICENSE-MIT-upstream](LICENSE-MIT-upstream).
+Based on [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux) by Miguel Sanz · Basado en [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux) de Miguel Sanz.
+License / Licencia: [MIT](LICENSE).

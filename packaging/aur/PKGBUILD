@@ -1,4 +1,4 @@
-# Builds u2ctl (the command line) from this fork's main branch. The configurator with a screen is the web version:
+# Builds u2ctl (the command line) from main branch. The configurator with a screen is the web version:
 # https://jsposu.github.io/8bitdo-ultimate2-linux/ (nothing to install).
 pkgname=8bitdo-ultimate2
 pkgver=0.1.0b9
@@ -6,7 +6,7 @@ pkgrel=1
 pkgdesc="Command-line configurator for the 8BitDo Ultimate 2 Wireless (and Ultimate Bluetooth, Ultimate 2.4G) on Linux"
 arch=('any')
 url="https://github.com/jsposu/8bitdo-ultimate2-linux"
-license=('GPL-3.0-or-later')
+license=('MIT')
 depends=('python')
 makedepends=('git' 'python-build' 'python-installer' 'python-setuptools' 'python-wheel')
 install=8bitdo-ultimate2.install
@@ -29,5 +29,5 @@ package() {
   install -Dm644 udev/70-8bitdo-u2.rules -t "$pkgdir/usr/lib/udev/rules.d/"
   install -Dm644 packaging/ultimate2-keepalive.service -t "$pkgdir/usr/lib/systemd/user/"   # Ultimate 2.4G on X: opt-in
   install -Dm644 README.md CHANGELOG.md -t "$pkgdir/usr/share/doc/$pkgname/"
-  install -Dm644 LICENSE LICENSE-MIT-upstream -t "$pkgdir/usr/share/licenses/$pkgname/"
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
 }

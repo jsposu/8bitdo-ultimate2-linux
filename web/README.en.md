@@ -227,4 +227,4 @@ other controllers: the Ultimate Bluetooth and Ultimate 2.4G only enter config mo
 
 ## License
 
-[GPL-3.0-or-later](LICENSE). Based on work by Miguel Sanz Boragan released under the MIT License (see ../LICENSE-MIT-upstream).
+[MIT](LICENSE). Based on work by Miguel Sanz Boragan.

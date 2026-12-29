@@ -224,4 +224,4 @@ vibração pelo `xpad` ou pelo usbfs, q o navegador não tem como mandar (use o 
 
 ## Licença
 
-[GPL-3.0-or-later](LICENSE). Based on work by Miguel Sanz Boragan released under the MIT License (see ../LICENSE-MIT-upstream).
+[MIT](LICENSE). Based on work by Miguel Sanz Boragan.

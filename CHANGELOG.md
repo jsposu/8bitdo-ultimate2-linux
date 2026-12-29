@@ -2,7 +2,7 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## Unreleased (fork)
+## Unreleased
 
 * The configurator with a screen is now only the web version, on GitHub Pages
   (<https://jsposu.github.io/8bitdo-ultimate2-linux/>), or self-hosted from `web/`. `u2gui` (Tk), the AppImage and
