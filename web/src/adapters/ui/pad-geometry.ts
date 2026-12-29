@@ -1,5 +1,4 @@
-// Single source of truth for both the Editor.tsx button-mapping outline and the exact pixel coordinates
-// measured on the real transparent PNG photographs of the 8BitDo Ultimate 2 (Front, Top, Back).
+// Exact pixel coordinates measured on the real transparent PNG photographs of the 8BitDo Ultimate 2 (Front, Top, Back).
 import type { LivePart } from '../../domain/live-input'
 
 export type Pt = readonly [number, number]
@@ -7,73 +6,6 @@ export type Box = readonly [x: number, y: number, w: number, h: number]
 export type PanelKey = 'buttons' | 'sticks' | 'triggers' | 'rumble' | 'gyro' | 'leds' | 'macros' | 'profile'
 export type PadPart = LivePart | 'LT' | 'RT' | 'L4' | 'R4' | 'PL' | 'PR' | 'Star'
 export type Part = PadPart | 'Profile' | 'LedL' | 'LedR'
-
-// ==================== Editor.tsx button-mapping outline (legacy measured space) ====================
-export const CX = 648
-
-const LEFT_OUTLINE: Pt[] = [
-  [648, 388], [560, 388], [470, 389], [420, 391], [360, 393], [300, 398], [250, 411], [224, 430], [200, 464],
-  [184, 492], [167, 530], [155, 570], [146, 610], [139, 650], [133, 690], [128, 730], [123, 770], [119, 810],
-  [116, 850], [113, 890], [112, 930], [114, 970], [120, 1010], [133, 1050], [150, 1080], [172, 1104], [198, 1119],
-  [226, 1124], [250, 1113], [270, 1093], [289, 1070], [303, 1050], [315, 1030], [326, 1010], [338, 990], [350, 970],
-  [362, 950], [375, 930], [392, 910], [416, 896], [450, 890], [520, 889], [648, 889],
-]
-
-function smooth(pts: readonly Pt[], steps: number): Pt[] {
-  const n = pts.length
-  const at = (i: number) => pts[(i + n) % n] as Pt
-  const out: Pt[] = []
-  for (let i = 0; i < n; i++) {
-    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)]
-    for (let s = 0; s < steps; s++) {
-      const t = s / steps
-      const t2 = t * t
-      const t3 = t2 * t
-      const c = (k: 0 | 1) =>
-        0.5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t3)
-      out.push([c(0), c(1)])
-    }
-  }
-  return out
-}
-
-const mirrorOutline = (pts: readonly Pt[]): Pt[] => pts.map(([x, y]): Pt => [2 * CX - x, y]).reverse()
-
-export const OUTLINE: Pt[] = smooth([...LEFT_OUTLINE, ...mirrorOutline(LEFT_OUTLINE).slice(1, -1)], 4)
-
-export function svgPath(pts: readonly Pt[]): string {
-  return `M${pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`
-}
-
-export const BODY_PATH = svgPath(OUTLINE)
-
-export const STICKS: Record<'L3' | 'R3', Pt> = { L3: [338, 579], R3: [798, 753] }
-export const RING = { inner: 64, outer: 80 } as const
-export const FACE: Record<'A' | 'B' | 'X' | 'Y', Pt> = { Y: [957, 505], X: [881, 581], B: [1034, 581], A: [957, 658] }
-export const FACE_R = 37
-export const SMALL: Record<'Select' | 'Start' | 'Star', Pt> & { Shot: Pt } = {
-  Select: [508, 490], Start: [788, 490], Shot: [575, 571], Star: [720, 571],
-}
-export const SMALL_R = 25
-export const HOME: Pt = [648, 490]
-export const HOME_RING = { inner: 27.5, outer: 33.5 } as const
-export const DOT: Pt = [648, 572]
-export const PILL: Pt = [648, 662]
-export const PLAYER_LEDS: Pt[] = [[648, 733], [648, 752], [648, 772]]
-export const DPAD: Pt = [500, 752]
-export const DPAD_WELL = 106
-export const DPAD_ARM = 93
-export const DPAD_HALF = 32
-
-export const DPAD_CROSS_PATH = (() => {
-  const [x, y] = DPAD
-  const [a, h] = [DPAD_ARM, DPAD_HALF]
-  const pts: Pt[] = [
-    [-h, -a], [h, -a], [h, -h], [a, -h], [a, h], [h, h],
-    [h, a], [-h, a], [-h, h], [-a, h], [-a, -h], [-h, -h],
-  ]
-  return `M${pts.map(([dx, dy]) => `${x + dx} ${y + dy}`).join('L')}Z`
-})()
 
 // ==================== Real Photo Coordinate Maps (1:1 pixels of assets/*.png) ====================
 const ptsToPath = (pts: readonly Pt[]) => `M${pts.map(([x, y]) => `${x} ${y}`).join('L')}Z`
@@ -87,35 +19,35 @@ export const FRONT_PHOTO = {
     { part: 'R3' as const, ledPart: 'LedR' as const, cx: 607, cy: 345, r: 51, box: [553, 291, 109, 109] as Box, ringBox: 182 },
   ],
   triggers: [
-    { part: 'LT' as const, box: [111, 17, 206, 59] as Box, d: ptsToPath([[104, 72], [124, 42], [168, 22], [222, 12], [274, 14], [304, 28], [312, 54], [250, 56], [170, 62]]) },
-    { part: 'RT' as const, box: [644, 17, 204, 59] as Box, d: ptsToPath([[790, 62], [710, 56], [648, 54], [656, 28], [686, 14], [738, 12], [792, 22], [836, 42], [856, 72]]) },
+    { part: 'LT' as const, box: [111, 17, 206, 59] as Box, d: ptsToPath([[128, 56], [150, 38], [186, 25], [228, 19], [268, 22], [298, 32], [308, 45], [248, 44], [180, 48]]) },
+    { part: 'RT' as const, box: [644, 17, 204, 59] as Box, d: ptsToPath([[780, 48], [712, 44], [652, 45], [662, 32], [692, 22], [732, 19], [774, 25], [810, 38], [832, 56]]) },
   ],
   bumpers: [
-    { part: 'LB' as const, d: ptsToPath([[102, 92], [138, 56], [218, 36], [296, 34], [312, 48], [242, 50], [168, 62], [114, 96]]) },
-    { part: 'RB' as const, d: ptsToPath([[846, 96], [792, 62], [718, 50], [648, 48], [664, 34], [742, 36], [822, 56], [858, 92]]) },
+    { part: 'LB' as const, d: ptsToPath([[108, 86], [134, 58], [176, 44], [240, 36], [296, 36], [312, 48], [244, 49], [176, 58], [122, 86]]) },
+    { part: 'RB' as const, d: ptsToPath([[838, 86], [784, 58], [716, 49], [648, 48], [664, 36], [720, 36], [784, 44], [826, 58], [852, 86]]) },
   ],
   extras: [
     { part: 'L4' as const, d: ptsToPath([[306, 28], [336, 24], [358, 30], [354, 44], [310, 44]]) },
     { part: 'R4' as const, d: ptsToPath([[650, 44], [606, 44], [602, 30], [624, 24], [654, 28]]) },
   ],
   face: [
-    { part: 'Y' as const, cx: 748, cy: 142, r: 31 },
-    { part: 'X' as const, cx: 680, cy: 209, r: 31 },
-    { part: 'B' as const, cx: 816, cy: 209, r: 31 },
-    { part: 'A' as const, cx: 748, cy: 276, r: 31 },
+    { part: 'Y' as const, cx: 744, cy: 134, r: 32 },
+    { part: 'X' as const, cx: 678, cy: 199, r: 32 },
+    { part: 'B' as const, cx: 809, cy: 199, r: 32 },
+    { part: 'A' as const, cx: 744, cy: 264, r: 32 },
   ],
   small: [
-    { part: 'Select' as const, cx: 360, cy: 123, r: 20 },
-    { part: 'Home' as const, cx: 480, cy: 123, r: 29 },
-    { part: 'Start' as const, cx: 600, cy: 123, r: 20 },
-    { part: 'Star' as const, cx: 542, cy: 194, r: 20 },
+    { part: 'Select' as const, cx: 360, cy: 121, r: 22 },
+    { part: 'Home' as const, cx: 480, cy: 120, r: 29 },
+    { part: 'Start' as const, cx: 600, cy: 121, r: 22 },
+    { part: 'Star' as const, cx: 542, cy: 189, r: 22 },
   ],
-  profile: { x: 456, y: 260, w: 48, h: 22, rx: 11 },
+  profile: { x: 456, y: 255, w: 48, h: 23, rx: 11 },
   dpadArms: [
-    { part: 'Up' as const, x: 330, y: 264, w: 54, h: 55, rx: 8 },
-    { part: 'Right' as const, x: 383, y: 318, w: 55, h: 54, rx: 8 },
-    { part: 'Down' as const, x: 330, y: 371, w: 54, h: 55, rx: 8 },
-    { part: 'Left' as const, x: 276, y: 318, w: 55, h: 54, rx: 8 },
+    { part: 'Up' as const, x: 322, y: 264, w: 52, h: 50, rx: 7 },
+    { part: 'Right' as const, x: 374, y: 314, w: 50, h: 52, rx: 7 },
+    { part: 'Down' as const, x: 322, y: 366, w: 52, h: 52, rx: 7 },
+    { part: 'Left' as const, x: 272, y: 314, w: 50, h: 52, rx: 7 },
   ],
 } as const
 

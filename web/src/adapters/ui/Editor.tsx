@@ -10,8 +10,7 @@ import type { ProfileIndex } from '../../domain/values'
 import { msg, t, tr } from './i18n'
 import { ICONS } from './icons'
 import { Macros } from './Macros'
-import { BODY_PATH, CX, DOT, DPAD, DPAD_CROSS_PATH, DPAD_WELL, FACE, HOME, HOME_RING, PILL, PLAYER_LEDS, RING, SMALL, SMALL_R, STICKS } from './pad-geometry'
-import type { PanelKey, Pt } from './pad-geometry'
+import type { PadPart, PanelKey } from './pad-geometry'
 import type { MacroIo } from './Macros'
 import type { Action, State } from './state'
 
@@ -27,62 +26,16 @@ export const firmware = ({ info }: Snapshot) => `${(info.firmware / 100).toFixed
 
 const KEY_NAMES = [...new Set(Object.values(KEYCODES))]
 type Button = (typeof BUTTONS)[number]
-// o mapa usa as mesmas medidas do controle de verdade q o modelo 3D (px da foto de frente). Em cima do contorno ficam
-// os de ombro como se vê o controle de frente: LB/RB na borda, LT/RT e L4/R4 (P3/P4) atrás deles. PL/PR (P2/P1) são
-// as borboletas de trás: aparecem tracejadas nas pegadas, onde o dedo alcança (docs/PROTOCOL.md)
-const VIEW = { x: 90, y: 262, w: 1116, h: 878 } as const
-const flip = ([x, y]: Pt): Pt => [2 * CX - x, y]
-// forma de cada tecla: redonda com diâmetro d, ombro com largura w, ou do tamanho do texto
-type Shape = { round: number } | { wide: number } | null
-const MAP: [Button, Pt, Shape][] = [
-  ['LT', [292, 306], { wide: 136 }], ['P3', [414, 308], { wide: 78 }], ['LB', [334, 366], { wide: 196 }],
-  ['RT', flip([292, 306]), { wide: 136 }], ['P4', flip([414, 308]), { wide: 78 }], ['RB', flip([334, 366]), { wide: 196 }],
-  ['L3', STICKS.L3, { round: 104 }], ['R3', STICKS.R3, { round: 104 }],
-  ['Up', [DPAD[0], DPAD[1] - 62], null], ['Down', [DPAD[0], DPAD[1] + 62], null],
-  ['Left', [DPAD[0] - 64, DPAD[1]], null], ['Right', [DPAD[0] + 64, DPAD[1]], null],
-  ['Select', SMALL.Select, null], ['Home', HOME, null], ['Start', SMALL.Start, null], ['Star', SMALL.Star, null],
-  ['Y', FACE.Y, { round: 76 }], ['X', FACE.X, { round: 76 }], ['B', FACE.B, { round: 76 }], ['A', FACE.A, { round: 76 }],
-  ['P2', [230, 992], null], ['P1', flip([230, 992]), null],
+const BUTTON_LIST: readonly Button[] = [
+  'A', 'B', 'X', 'Y',
+  'Up', 'Down', 'Left', 'Right',
+  'LB', 'RB', 'LT', 'RT',
+  'P3', 'P4', 'P2', 'P1',
+  'L3', 'R3',
+  'Select', 'Home', 'Start', 'Star',
 ]
-// a cruceta é a única q mostra seta no lugar do nome (o nome fica pro leitor de tela)
+const TO_PAD_PART: Partial<Record<Button, PadPart>> = { P1: 'PR', P2: 'PL', P3: 'L4', P4: 'R4' }
 const ARROW: Partial<Record<Button, string>> = { Up: '↑', Down: '↓', Left: '←', Right: '→' }
-const pct = (v: number, from: number, size: number) => `${(((v - from) / size) * 100).toFixed(2)}%`
-const BODY = BODY_PATH
-const CROSS = DPAD_CROSS_PATH
-
-// o controle desenhado atrás das teclas: contorno, anéis dos analógicos, cruceta, Home e os enfeites do meio
-function MapBody() {
-  return (
-    <svg viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`} aria-hidden="true">
-      <path className="body" d={BODY} />
-      {Object.values(STICKS).map(([x, y]) => <circle key={x} className="ring" cx={x} cy={y} r={(RING.inner + RING.outer) / 2} />)}
-      <circle className="well" cx={DPAD[0]} cy={DPAD[1]} r={DPAD_WELL} />
-      <path className="detail" d={CROSS} />
-      <circle className="ring" cx={HOME[0]} cy={HOME[1]} r={(HOME_RING.inner + HOME_RING.outer) / 2} />
-      <circle className="detail" cx={SMALL.Shot[0]} cy={SMALL.Shot[1]} r={SMALL_R} />
-      <circle className="dot" cx={DOT[0]} cy={DOT[1]} r={5} />
-      <rect className="detail" x={PILL[0] - 26} y={PILL[1] - 11} width={52} height={22} rx={11} />
-      {PLAYER_LEDS.map(([x, y]) => <circle key={y} className="dot" cx={x} cy={y} r={4} />)}
-    </svg>
-  )
-}
-
-// atalhos em volta do desenho: abrem o painel e levam o foco pro campo (raw: nome de botão, não traduz)
-export interface Part { label: string; raw?: boolean; panel: PanelKey; field: string }
-export const PARTS: Record<'left' | 'right', Part[]> = {
-  left: [
-    { label: 'LT · LB', raw: true, panel: 'triggers', field: 'triggers-left_start' },
-    { label: msg('Analógico esquerdo'), panel: 'sticks', field: 'sticks-left_start' },
-    { label: msg('D-pad'), panel: 'buttons', field: 'map-Up' },
-    { label: 'L4 · PL', raw: true, panel: 'buttons', field: 'map-P3' },
-  ],
-  right: [
-    { label: 'RT · RB', raw: true, panel: 'triggers', field: 'triggers-right_start' },
-    { label: 'A B X Y', raw: true, panel: 'buttons', field: 'map-A' },
-    { label: msg('Analógico direito'), panel: 'sticks', field: 'sticks-right_start' },
-    { label: 'R4 · PR', raw: true, panel: 'buttons', field: 'map-P4' },
-  ],
-}
 const ALIAS: Partial<Record<Button, [string, string]>> = { P1: ['PR', 'P1'], P2: ['PL', 'P2'], P3: ['L4', 'P3'], P4: ['R4', 'P4'] }
 const PRESETS = ['#7c3aed', '#ff2d75', '#ff8a00', '#ffd60a', '#30d158', '#00c7be', '#0a84ff', '#ffffff']
 
@@ -108,7 +61,10 @@ export function Categories({ panel, onPanel }: Pick<Props, 'panel' | 'onPanel'>)
   )
 }
 
-export function Editor({ state, dispatch, panel, changed, macroIo }: Omit<Props, 'onPanel'>) {
+export function Editor({ state, dispatch, panel, changed, macroIo, selectedButton, onSelectButton }: Omit<Props, 'onPanel'> & {
+  selectedButton: PadPart | null
+  onSelectButton: (part: PadPart) => void
+}) {
   const doc = state.doc as ConfigDoc
   const n = state.profile
   const slot = doc.slots[n]
@@ -124,7 +80,7 @@ export function Editor({ state, dispatch, panel, changed, macroIo }: Omit<Props,
     </div>
   )
   const body: Record<PanelKey, () => ReactNode> = {
-    buttons: () => <Buttons {...ctx} />,
+    buttons: () => <Buttons {...ctx} selectedButton={selectedButton} onSelectButton={onSelectButton} />,
     sticks: () => <Ranges {...ctx} sec="sticks" />,
     triggers: () => <Ranges {...ctx} sec="triggers" />,
     rumble: () => <Rumble {...ctx} />,
@@ -151,30 +107,44 @@ interface Ctx {
 
 const mark = (on: boolean) => (on ? { 'data-changed': '' } : {})
 
-// o mapa: cada botão no lugar dele; clicar nele abre direto a lista do q ele envia (o select fica por cima, invisível)
-function Buttons({ slot, edit, dirty }: Ctx) {
+// compact button remapping grid synced directly with clicking buttons on the real controller photo
+function Buttons({ slot, edit, dirty, selectedButton, onSelectButton }: Ctx & {
+  selectedButton: PadPart | null
+  onSelectButton: (part: PadPart) => void
+}) {
   return (
     <>
-      <p className="hint">{t('Clique num botão do mapa e escolha o q ele envia.')}</p>
-      <div className="button-map" translate="no">
-        <MapBody />
-        {MAP.map(([b, [x, y], shape]) => {
-          const value = slot.mapping[b] as string
-          const alias = ALIAS[b]
-          const arrow = ARROW[b]
-          const size = shape && ('round' in shape ? shape.round : shape.wide)
-          const style = { left: pct(x, VIEW.x, VIEW.w), top: pct(y, VIEW.y, VIEW.h), ...(size && { width: pct(VIEW.x + size, VIEW.x, VIEW.w) }) }
-          const kind = shape ? ('round' in shape ? ' round' : ' wide') : ''
-          return (
-            <div key={b} className={`bkey face-${b}${kind}${b === 'P1' || b === 'P2' ? ' back' : ''}`} style={style} {...mark(dirty(`mapping/${b}`))}>
-              <label htmlFor={`map-${b}`}>{alias ? <>{alias[0]} <small>({alias[1]})</small></> : (arrow ?? b)}</label>
-              {value !== b && <span className="sends" aria-hidden="true">→ {value}</span>}
-              <select id={`map-${b}`} aria-label={arrow && b} value={value} onChange={(e) => edit((s) => void (s.mapping[b] = e.target.value))}>
-                {(KEY_NAMES.includes(value) ? KEY_NAMES : [value, ...KEY_NAMES]).map((k) => <option key={k} value={k}>{k}</option>)}
-              </select>
-            </div>
-          )
-        })}
+      <p className="hint">{t('Clique num botão do controle acima pra selecionar e escolha o q ele envia.')}</p>
+      <div className="card">
+        <div className="button-grid" translate="no">
+          {BUTTON_LIST.map((b) => {
+            const value = slot.mapping[b] as string
+            const alias = ALIAS[b]
+            const arrow = ARROW[b]
+            const padPart = (TO_PAD_PART[b] ?? b) as PadPart
+            const isSel = selectedButton === padPart
+            return (
+              <div
+                key={b}
+                className={`bkey face-${b}${b === 'P1' || b === 'P2' ? ' back' : ''}`}
+                {...mark(dirty(`mapping/${b}`))}
+                {...(isSel ? { 'data-selected': '' } : {})}
+              >
+                <label htmlFor={`map-${b}`}>{alias ? <>{alias[0]} <small>({alias[1]})</small></> : (arrow ?? b)}</label>
+                {value !== b && <span className="sends" aria-hidden="true">→ {value}</span>}
+                <select
+                  id={`map-${b}`}
+                  aria-label={arrow && b}
+                  value={value}
+                  onFocus={() => onSelectButton(padPart)}
+                  onChange={(e) => edit((s) => void (s.mapping[b] = e.target.value))}
+                >
+                  {(KEY_NAMES.includes(value) ? KEY_NAMES : [value, ...KEY_NAMES]).map((k) => <option key={k} value={k}>{k}</option>)}
+                </select>
+              </div>
+            )
+          })}
+        </div>
       </div>
       <p className="hint">{t('PL e PR ficam atrás, nas pegadas; L4 e R4 do lado do LB e do RB.')}</p>
     </>

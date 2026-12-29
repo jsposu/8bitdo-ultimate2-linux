@@ -6,11 +6,10 @@ import type { ConfigSession, Plan, Snapshot } from '../../application/config-ses
 import { ledFrame } from '../../domain/led-frame'
 import type { ConfigDoc } from '../../domain/types'
 import type { ProfileIndex } from '../../domain/values'
-import { Categories, Editor, PARTS, activeProfile, firmware, profileName } from './Editor'
-import type { Part } from './Editor'
+import { Categories, Editor, activeProfile, firmware, profileName } from './Editor'
 import { LivePad } from './Pad'
 import { TARGET } from './pad-geometry'
-import type { PanelKey, Part as PadPickPart } from './pad-geometry'
+import type { PadPart, PanelKey, Part as PadPickPart } from './pad-geometry'
 import { HTML_LANG, LANGS, LANG_KEY, msg, pickLang, setLang, t, tr } from './i18n'
 import type { Lang } from './i18n'
 import { ICONS } from './icons'
@@ -153,6 +152,7 @@ export function App({ wiring }: { wiring: Wiring }) {
   const [s, dispatch] = useReducer(reducer, initial)
   const [session, setSession] = useState<ConfigSession | null>(null)
   const [panel, setPanel] = useState<PanelKey>('buttons')
+  const [selected, setSelected] = useState<PadPart | null>(null)
   const [jump, setJump] = useState<{ field: string } | null>(null)
   const [lang, setLangState] = useState<Lang>(startLang)
   const [accent, setAccent] = useState(startAccent)
@@ -243,19 +243,15 @@ export function App({ wiring }: { wiring: Wiring }) {
     URL.revokeObjectURL(url)
   }
 
-  function onJump(c: Pick<Part, 'panel' | 'field'>) {
+  function onJump(c: { panel: PanelKey; field: string }) {
     setPanel(c.panel)
+    if (c.field.startsWith('map-')) {
+      const key = c.field.slice(4)
+      const alias: Readonly<Record<string, PadPart>> = { P1: 'PR', P2: 'PL', P3: 'L4', P4: 'R4' }
+      setSelected((alias[key] ?? key) as PadPart)
+    }
     setJump({ field: c.field })
   }
-  const parts = (side: 'left' | 'right') => (
-    <nav className={`parts ${side}`} aria-label={side === 'left' ? t('Lado esquerdo do controle') : t('Lado direito do controle')}>
-      {PARTS[side].map((c) => (
-        <button key={c.field} type="button" className="part" aria-pressed={c.panel === panel} onClick={() => onJump(c)} translate={c.raw ? 'no' : undefined}>
-          {c.raw ? c.label : t(c.label)}
-        </button>
-      ))}
-    </nav>
-  )
 
   const doc = s.doc as ConfigDoc
   const show = pending && ('problem' in pending || pending.count > 0)
@@ -308,19 +304,20 @@ export function App({ wiring }: { wiring: Wiring }) {
             <section className="device" aria-labelledby="device-title">
               <h1 id="device-title" translate="no">8BitDo Ultimate 2 Linux</h1>
               <p className="sub">{t('Perfil ativo no controle: {name}', { name: activeProfile(snap.record.toDoc()) })}</p>
-              <div className="pad-map">
-                {parts('left')}
-                <div className="pad-center">
-                  <HelpMenu>
-                    <p>{s.demo ? t('Clique numa peça do controle pra abrir o ajuste dela.') : t('Aperte os botões do controle: eles acendem aqui. Clique numa peça pra abrir o ajuste dela.')}</p>
-                    <p>{t('Alterne entre Todos, Frente, Topo e Trás pra ver os gatilhos se movendo e os botões traseiros PL e PR.')}</p>
-                    <p>{t('Os anéis mostram o tema e as cores de LED deste perfil.')}</p>
-                    {!s.demo && <p className="help-warn">{t('L4, R4, PL, PR e ★ não acendem com o controle de verdade: no modo XInput ele não avisa o navegador quando você aperta eles.')}</p>}
-                  </HelpMenu>
-                  <LivePad source={session as ConfigSession} demo={s.demo} onPick={(p: PadPickPart) => onJump(TARGET[p])}
-                    leds={(time) => ledFrame(s.theme, doc.slots[s.profile], time)} />
-                </div>
-                {parts('right')}
+              <div className="pad-center">
+                <HelpMenu>
+                  <p>{s.demo ? t('Clique numa peça do controle pra abrir o ajuste dela.') : t('Aperte os botões do controle: eles acendem aqui. Clique numa peça pra abrir o ajuste dela.')}</p>
+                  <p>{t('Alterne entre Todos, Frente, Topo e Trás pra ver os gatilhos se movendo e os botões traseiros PL e PR.')}</p>
+                  <p>{t('Os anéis mostram o tema e as cores de LED deste perfil.')}</p>
+                  {!s.demo && <p className="help-warn">{t('L4, R4, PL, PR e ★ não acendem com o controle de verdade: no modo XInput ele não avisa o navegador quando você aperta eles.')}</p>}
+                </HelpMenu>
+                <LivePad
+                  source={session as ConfigSession}
+                  demo={s.demo}
+                  selected={panel === 'buttons' ? selected : null}
+                  onPick={(p: PadPickPart) => onJump(TARGET[p])}
+                  leds={(time) => ledFrame(s.theme, doc.slots[s.profile], time)}
+                />
               </div>
               <Categories panel={panel} onPanel={setPanel} />
               <p className="link-pill">
@@ -328,7 +325,15 @@ export function App({ wiring }: { wiring: Wiring }) {
                 <span>{s.demo ? t('Controle simulado') : t('Conectado via WebHID')}</span>
               </p>
             </section>
-            <Editor state={s} dispatch={dispatch} panel={panel} changed={changed} macroIo={{ ...macroIo, blocked: unsaved }} />
+            <Editor
+              state={s}
+              dispatch={dispatch}
+              panel={panel}
+              changed={changed}
+              macroIo={{ ...macroIo, blocked: unsaved }}
+              selectedButton={selected}
+              onSelectButton={setSelected}
+            />
           </>
         )}
         <p className="site-links">

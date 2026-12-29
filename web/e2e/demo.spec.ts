@@ -10,7 +10,7 @@ test('modo demo: lê, remapeia um botão, confirma e vê aplicado', async ({ pag
   await demo(page)
   await expect(page.getByText(/Modo demo/)).toBeVisible()
 
-  await page.getByRole('button', { name: 'A B X Y' }).click()
+  await page.locator('svg.pad[data-side="front"] [data-part="A"]').click()
   await expect(page.getByLabel('A', { exact: true })).toBeFocused()
   await page.getByLabel('A', { exact: true }).selectOption('B')
   await expect(page.getByRole('region', { name: 'Alterações pendentes' })).toContainText('1 alteração')

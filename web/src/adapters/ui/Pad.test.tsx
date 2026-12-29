@@ -46,45 +46,18 @@ describe('real-photo Pad views', () => {
     expect(document.querySelector('.pad-stage')).toHaveClass('is-hero')
   })
 
-  it('renders 3D beveled rim stack, glare, raised thumbsticks, and handles hover/drag micro-orbit', () => {
+  it('renders static flat 2D real photos without 3D rim slices, glare, or tilt movement', () => {
     render(<LivePad source={source} demo onPick={vi.fn()} />)
-    // 8 depth slices per view x 3 views = 24 extruded bevel layers
-    expect(document.querySelectorAll('.pad-depth-slice')).toHaveLength(24)
-    expect(document.querySelectorAll('.pad-glare')).toHaveLength(3)
-    expect(document.querySelectorAll('.stick-3d-cap')).toHaveLength(2)
+    expect(document.querySelectorAll('.pad-depth-slice')).toHaveLength(0)
+    expect(document.querySelectorAll('.pad-glare')).toHaveLength(0)
+    expect(document.querySelectorAll('canvas.pad-3d-canvas')).toHaveLength(0)
+    expect(document.querySelectorAll('svg[data-side="front"] .thumb image')).toHaveLength(2)
 
     const viewport = document.querySelector('.pad-viewport') as HTMLDivElement
-    viewport.getBoundingClientRect = () => ({
-      left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON: () => ({}),
-    })
     fireEvent.pointerMove(viewport, { clientX: 200, clientY: 0 })
-    expect(viewport.style.getPropertyValue('--rx')).toBe('12.00deg')
-    expect(viewport.style.getPropertyValue('--ry')).toBe('12.00deg')
-    expect(viewport.style.getPropertyValue('--gx')).toBe('82.0%')
-    expect(viewport.style.getPropertyValue('--gy')).toBe('18.0%')
-    expect(viewport.style.getPropertyValue('--sx')).toBe('-14.0px')
-    expect(viewport.style.getPropertyValue('--sy')).toBe('12.0px')
-    expect(viewport).toHaveClass('is-tilting')
-    fireEvent.pointerLeave(viewport)
-    expect(viewport.style.getPropertyValue('--rx')).toBe('0.00deg')
-    expect(viewport.style.getPropertyValue('--ry')).toBe('0.00deg')
+    expect(viewport.style.getPropertyValue('--rx')).toBe('')
+    expect(viewport.style.getPropertyValue('--ry')).toBe('')
     expect(viewport).not.toHaveClass('is-tilting')
-
-    // Drag micro-orbit on open viewport background
-    fireEvent.pointerDown(viewport, { clientX: 100, clientY: 50, pointerId: 1 })
-    expect(viewport).toHaveClass('is-dragging')
-    fireEvent.pointerMove(viewport, { clientX: 240, clientY: -90 })
-    expect(viewport.style.getPropertyValue('--rx')).toBe('20.00deg')
-    expect(viewport.style.getPropertyValue('--ry')).toBe('20.00deg')
-    // Pointer leave while dragging keeps drag active
-    fireEvent.pointerLeave(viewport)
-    expect(viewport).toHaveClass('is-dragging')
-    fireEvent.pointerUp(viewport)
-    expect(viewport).not.toHaveClass('is-dragging')
-    expect(viewport.style.getPropertyValue('--rx')).toBe('0.00deg')
-
-    // Pressing on an interactive button does NOT start a drag
-    fireEvent.pointerDown(document.querySelector('svg[data-side="front"] [data-part="A"]') as Element)
     expect(viewport).not.toHaveClass('is-dragging')
   })
 
@@ -167,5 +140,18 @@ describe('real-photo Pad views', () => {
 
     rerender(<Pad input={IDLE} view="back" />)
     expect(document.querySelector('svg[data-side="back"] [data-part="PL"]')).not.toHaveClass('lit')
+
+    // Idle triggers keep a visible hover hit-shape (no inline opacity: 0 hiding hover) and selected marks the active button
+    rerender(<Pad input={IDLE} selected="A" view="all" onPick={vi.fn()} />)
+    expect(document.querySelector('svg[data-side="front"] [data-part="A"]')).toHaveClass('selected')
+    for (const side of ['front', 'top', 'back']) {
+      for (const trig of ['LT', 'RT']) {
+        const g = document.querySelector(`svg[data-side="${side}"] [data-part="${trig}"]`) as SVGGElement
+        const hit = g.querySelector('.hit-shape') as SVGPathElement
+        expect(hit).not.toBeNull()
+        expect(hit.style.opacity).toBe('')
+        expect(g.querySelector('.trigger-glow')).toBeNull()
+      }
+    }
   })
 })

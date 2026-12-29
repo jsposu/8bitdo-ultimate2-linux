@@ -198,24 +198,21 @@ describe('categorias e desenho', () => {
   })
 
   it.each([
-    ['A B X Y', 'Botões', 'A'], ['L4 · PL', 'Botões', 'L4 (P3)'], ['R4 · PR', 'Botões', 'R4 (P4)'], ['D-pad', 'Botões', 'Up'],
-    ['Analógico esquerdo', 'Analógicos', 'LS zona morta'], ['Analógico direito', 'Analógicos', 'RS zona morta'],
-    ['LT · LB', 'Gatilhos', 'LT início'], ['RT · RB', 'Gatilhos', 'RT início'],
-  ])('atalho %s do lado do controle leva pro campo certo', async (part, panel, field) => {
+    ['A', 'Botões', 'A'], ['L4', 'Botões', 'L4 (P3)'], ['R4', 'Botões', 'R4 (P4)'], ['Up', 'Botões', 'Up'],
+    ['L3', 'Analógicos', 'LS zona morta'], ['R3', 'Analógicos', 'RS zona morta'],
+    ['LT', 'Gatilhos', 'LT início'], ['RT', 'Gatilhos', 'RT início'],
+  ])('clicar em %s na foto real do controle leva pro campo certo', async (part, panel, field) => {
     const { user } = await demo()
     await user.click(tile('LEDs'))
-    const button = screen.getByRole('button', { name: part })
-    expect(button).toHaveAttribute('aria-pressed', 'false')
-    await user.click(button)
+    await user.click(document.querySelector(`svg.pad[data-side="front"] [data-part="${part}"]`) as Element)
     expect(tile(panel)).toHaveAttribute('aria-pressed', 'true')
-    expect(button).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByLabelText(field)).toHaveFocus()
   })
 
   it('atalho num perfil vazio só abre o painel', async () => {
     const { user } = await demo()
     await user.selectOptions(profileMenu(), 'Perfil 2')
-    await user.click(screen.getByRole('button', { name: 'LT · LB' }))
+    await user.click(document.querySelector('svg.pad[data-side="front"] [data-part="LT"]') as Element)
     expect(within(screen.getByRole('region', { name: 'Gatilhos' })).getByText(/perfil tá vazio/)).toBeInTheDocument()
   })
 })

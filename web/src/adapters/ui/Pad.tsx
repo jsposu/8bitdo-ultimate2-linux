@@ -1,8 +1,8 @@
-// Real-photograph 8BitDo Ultimate 2 visualizer across Front, Top, and Back views with 2.5D/3D sculpted edge extrusion.
+// Real-photograph 8BitDo Ultimate 2 visualizer across static flat Front, Top, and Back views.
 // Moving triggers (LT/RT) and thumbsticks (L3/R3 + Top chrome shafts) are sliced from the real photos over clean recessed wells (zero ghosting),
-// RGB Fire Rings blend dynamically over the front diffuser rings, and tilting reveals real molded rim depth, raised 3D thumbsticks, and specular glare.
+// RGB Fire Rings blend dynamically over the front diffuser rings, and buttons/bumpers/back paddles highlight directly on the photos.
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import type { CSSProperties, PointerEvent as ReactPointerEvent, RefObject } from 'react'
+import type { RefObject } from 'react'
 import { msg, t } from './i18n'
 import { IDLE } from '../../domain/live-input'
 import type { LiveInput } from '../../domain/live-input'
@@ -12,19 +12,16 @@ import { BACK_PHOTO, FRONT_PHOTO, TOP_PHOTO } from './pad-geometry'
 import type { PadPart, Part } from './pad-geometry'
 
 import frontBodyImg from './assets/front-body.png'
-import frontRimImg from './assets/front-rim.png'
 import frontLtImg from './assets/front-lt.png'
 import frontRtImg from './assets/front-rt.png'
 import frontStickLImg from './assets/front-stick-l.png'
 import frontStickRImg from './assets/front-stick-r.png'
 import topBodyImg from './assets/top-body.png'
-import topRimImg from './assets/top-rim.png'
 import topLtImg from './assets/top-lt.png'
 import topRtImg from './assets/top-rt.png'
 import topStickLImg from './assets/top-stick-l.png'
 import topStickRImg from './assets/top-stick-r.png'
 import backBodyImg from './assets/back-body.png'
-import backRimImg from './assets/back-rim.png'
 import backLtImg from './assets/back-lt.png'
 import backRtImg from './assets/back-rt.png'
 
@@ -35,18 +32,6 @@ const TOP_STICK_THROW_Y = 5
 const FRONT_TRIGGER_TRAVEL = 14
 const TOP_TRIGGER_TRAVEL = 24
 const BACK_TRIGGER_TRAVEL = 13
-
-// Progressive 3D bevel extrusion slices stepping backward behind the real photo plane (smooth molded chamfer curve)
-const DEPTH_SLICES: readonly { z: number; scale: number; brightness: number }[] = [
-  { z: -2, scale: 0.999, brightness: 0.94 },
-  { z: -4, scale: 0.997, brightness: 0.86 },
-  { z: -6, scale: 0.995, brightness: 0.78 },
-  { z: -8, scale: 0.993, brightness: 0.7 },
-  { z: -10, scale: 0.99, brightness: 0.62 },
-  { z: -12, scale: 0.987, brightness: 0.54 },
-  { z: -14, scale: 0.984, brightness: 0.46 },
-  { z: -16, scale: 0.98, brightness: 0.38 },
-]
 
 // Unlit diffuser ring base tone
 export const LED_OFF = '#161616'
@@ -75,6 +60,7 @@ const BACK_TRIGGER_IMGS = { LT: backLtImg, RT: backRtImg } as const
 interface ViewProps {
   input: LiveInput
   held: PadPart | null
+  selected: Part | null
   onPress?: (part: PadPart | null) => void
   onPick?: (part: Part) => void
 }
@@ -94,10 +80,10 @@ function triggerValue(part: 'LT' | 'RT', input: LiveInput, held: PadPart | null)
   return held === part ? 1 : part === 'RT' ? input.rt : input.lt
 }
 
-function bindKey(part: PadPart, lit: boolean, cls: string, onPress?: (p: PadPart | null) => void, onPick?: (p: Part) => void) {
+function bindKey(part: PadPart, lit: boolean, sel: boolean, cls: string, onPress?: (p: PadPart | null) => void, onPick?: (p: Part) => void) {
   return {
     'data-part': part,
-    className: `${cls} key${lit ? ' lit' : ''}`.trim(),
+    className: `${cls} key${lit ? ' lit' : ''}${sel ? ' selected' : ''}`.trim(),
     ...(onPress && {
       onPointerDown: () => onPress(part),
       onPointerUp: () => onPress(null),
@@ -116,70 +102,6 @@ function bindClick(part: 'Profile' | 'LedL' | 'LedR', cls: string, onPick?: (p: 
 }
 
 const pct = (v: number, of: number) => `${(v / of) * 100}%`
-
-// Extruded 3D beveled edge stack derived from the exact silhouette of each real photograph
-function DepthRim({ rimSrc }: { rimSrc: string }) {
-  return (
-    <div className="pad-depth-stack" aria-hidden="true">
-      {DEPTH_SLICES.map((s) => (
-        <img
-          key={s.z}
-          src={rimSrc}
-          alt=""
-          className="pad-depth-slice"
-          style={{
-            transform: `translateZ(${s.z}px) scale(${s.scale})`,
-            filter: `brightness(${s.brightness})`,
-          }}
-        />
-      ))}
-    </div>
-  )
-}
-
-// Dynamic studio specular glare masked tightly to the real photo silhouette
-function SpecularGlare({ maskSrc }: { maskSrc: string }) {
-  const style: CSSProperties = {
-    WebkitMaskImage: `url(${maskSrc})`,
-    maskImage: `url(${maskSrc})`,
-  }
-  return <div className="pad-glare" style={style} aria-hidden="true" />
-}
-
-// Raised 3D thumbstick cap + molded dark shaft collar hovering cleanly above the front gimbal well
-function RaisedSticks({ input, held }: { input: LiveInput; held: PadPart | null }) {
-  return FRONT_PHOTO.sticks.map((s, i) => {
-    const [dx, dy] = i ? input.right : input.left
-    const [bx, by, bw, bh] = s.box
-    const lit = isPressed(s.part, input, held) || dx !== 0 || dy !== 0
-    const sx = +(((dx * FRONT_STICK_THROW) / bw) * 100).toFixed(2)
-    const sy = +(((dy * FRONT_STICK_THROW) / bh) * 100).toFixed(2)
-    return (
-      <div
-        key={s.part}
-        className={lit ? 'stick-3d lit' : 'stick-3d'}
-        aria-hidden="true"
-        style={{
-          left: pct(bx, FRONT_PHOTO.w),
-          top: pct(by, FRONT_PHOTO.h),
-          width: pct(bw, FRONT_PHOTO.w),
-          height: pct(bh, FRONT_PHOTO.h),
-        }}
-      >
-        <div
-          className="stick-3d-stem"
-          style={{ transform: `translate(${sx * 0.55}%, ${sy * 0.55}%) translateZ(5px)` }}
-        />
-        <img
-          src={FRONT_STICK_IMGS[s.part]}
-          alt=""
-          className="stick-3d-cap"
-          style={{ transform: `translate(${sx}%, ${sy}%) translateZ(11px)` }}
-        />
-      </div>
-    )
-  })
-}
 
 // Dynamic RGB Fire Ring glow overlays positioned precisely on the front photo's neutral frosted rings
 function Rings() {
@@ -239,7 +161,7 @@ function useLeds(box: RefObject<HTMLDivElement | null>, leds: LedSource, active:
   }, [box, active])
 }
 
-const FrontDrawing = memo(function FrontDrawing({ input, held, onPress, onPick }: ViewProps) {
+const FrontDrawing = memo(function FrontDrawing({ input, held, selected, onPress, onPick }: ViewProps) {
   return (
     <>
       {/* Moving real-photo upper trigger crowns tucked behind the body shell */}
@@ -250,12 +172,13 @@ const FrontDrawing = memo(function FrontDrawing({ input, held, onPress, onPick }
         return (
           <g
             key={tr.part}
-            {...bindKey(tr.part, v > 0, 'trigger photo-trigger', onPress, onPick)}
+            {...bindKey(tr.part, v > 0, selected === tr.part, 'trigger photo-trigger', onPress, onPick)}
             data-pull={v}
             style={{ transform: `translateY(${ty}px)` }}
           >
             <image href={FRONT_TRIGGER_IMGS[tr.part]} x={x} y={y} width={w} height={h} />
-            <path className="hit-shape trigger-glow" d={tr.d} style={{ opacity: v * 0.9 }} />
+            <path className="hit-shape" d={tr.d} />
+            {v > 0 && <path className="trigger-glow" d={tr.d} style={{ opacity: v * 0.9 }} />}
           </g>
         )
       })}
@@ -265,22 +188,23 @@ const FrontDrawing = memo(function FrontDrawing({ input, held, onPress, onPick }
 
       {/* Shoulder bumper & L4/R4 highlight overlays */}
       {FRONT_PHOTO.bumpers.map((b) => (
-        <path key={b.part} {...bindKey(b.part, isPressed(b.part, input, held), 'shoulder hit-shape', onPress, onPick)} d={b.d} />
+        <path key={b.part} {...bindKey(b.part, isPressed(b.part, input, held), selected === b.part, 'shoulder hit-shape', onPress, onPick)} d={b.d} />
       ))}
       {FRONT_PHOTO.extras.map((e) => (
-        <path key={e.part} {...bindKey(e.part, isPressed(e.part, input, held), 'shoulder hit-shape', onPress, onPick)} d={e.d} />
+        <path key={e.part} {...bindKey(e.part, isPressed(e.part, input, held), selected === e.part, 'shoulder hit-shape', onPress, onPick)} d={e.d} />
       ))}
 
-      {/* Clickable LED rings + thumbstick hit/shadow/glow (actual photo caps float at translateZ(11px) in RaisedSticks!) */}
+      {/* Clickable LED rings + flat 2D moving real-photo thumbsticks over clean recessed wells */}
       {FRONT_PHOTO.sticks.map((s, i) => {
         const [dx, dy] = i ? input.right : input.left
+        const [bx, by, bw, bh] = s.box
         const lit = isPressed(s.part, input, held) || dx !== 0 || dy !== 0
         const tx = +(dx * FRONT_STICK_THROW).toFixed(2)
         const ty = +(dy * FRONT_STICK_THROW).toFixed(2)
         return (
           <g key={s.part}>
             <circle {...bindClick(s.ledPart, 'ring-hit', onPick)} cx={s.cx} cy={s.cy} r={s.r + 22} />
-            <g {...bindKey(s.part, lit, 'stick photo-stick', onPress, onPick)}>
+            <g {...bindKey(s.part, lit, selected === s.part, 'stick photo-stick', onPress, onPick)}>
               <ellipse
                 className="stick-shadow"
                 cx={s.cx + dx * FRONT_STICK_THROW * 0.48}
@@ -289,6 +213,7 @@ const FrontDrawing = memo(function FrontDrawing({ input, held, onPress, onPick }
                 ry={s.r - 2}
               />
               <g className="thumb" style={{ transform: `translate(${tx}px, ${ty}px)` }}>
+                <image href={FRONT_STICK_IMGS[s.part]} x={bx} y={by} width={bw} height={bh} />
                 <circle className="stick-hit-fill" cx={s.cx} cy={s.cy} r={s.r} />
                 <circle className="stick-ring-glow" cx={s.cx} cy={s.cy} r={s.r - 1} />
               </g>
@@ -301,7 +226,7 @@ const FrontDrawing = memo(function FrontDrawing({ input, held, onPress, onPick }
       {FRONT_PHOTO.dpadArms.map((a) => (
         <rect
           key={a.part}
-          {...bindKey(a.part, isPressed(a.part, input, held), 'arm hit-shape', onPress, onPick)}
+          {...bindKey(a.part, isPressed(a.part, input, held), selected === a.part, 'arm hit-shape', onPress, onPick)}
           x={a.x}
           y={a.y}
           width={a.w}
@@ -314,7 +239,7 @@ const FrontDrawing = memo(function FrontDrawing({ input, held, onPress, onPick }
       {FRONT_PHOTO.face.map((b) => (
         <circle
           key={b.part}
-          {...bindKey(b.part, isPressed(b.part, input, held), 'button hit-shape', onPress, onPick)}
+          {...bindKey(b.part, isPressed(b.part, input, held), selected === b.part, 'button hit-shape', onPress, onPick)}
           cx={b.cx}
           cy={b.cy}
           r={b.r}
@@ -325,7 +250,7 @@ const FrontDrawing = memo(function FrontDrawing({ input, held, onPress, onPick }
       {FRONT_PHOTO.small.map((b) => (
         <circle
           key={b.part}
-          {...bindKey(b.part, isPressed(b.part, input, held), 'button hit-shape', onPress, onPick)}
+          {...bindKey(b.part, isPressed(b.part, input, held), selected === b.part, 'button hit-shape', onPress, onPick)}
           cx={b.cx}
           cy={b.cy}
           r={b.r}
@@ -345,7 +270,7 @@ const FrontDrawing = memo(function FrontDrawing({ input, held, onPress, onPick }
   )
 })
 
-const TopDrawing = memo(function TopDrawing({ input, held, onPress, onPick }: ViewProps) {
+const TopDrawing = memo(function TopDrawing({ input, held, selected, onPress, onPick }: ViewProps) {
   return (
     <>
       {/* Moving real-photo chrome-shaft thumbsticks tucked cleanly behind the top ridge */}
@@ -356,7 +281,7 @@ const TopDrawing = memo(function TopDrawing({ input, held, onPress, onPick }: Vi
         const tx = +(dx * TOP_STICK_THROW_X).toFixed(2)
         const ty = +(dy * TOP_STICK_THROW_Y).toFixed(2)
         return (
-          <g key={s.part} {...bindKey(s.part, lit, 'top-stick photo-stick', onPress, onPick)}>
+          <g key={s.part} {...bindKey(s.part, lit, selected === s.part, 'top-stick photo-stick', onPress, onPick)}>
             <g className="thumb-top" style={{ transform: `translate(${tx}px, ${ty}px)` }}>
               <image href={TOP_STICK_IMGS[s.part]} x={x} y={y} width={w} height={h} />
             </g>
@@ -376,28 +301,29 @@ const TopDrawing = memo(function TopDrawing({ input, held, onPress, onPick }: Vi
         return (
           <g
             key={tr.part}
-            {...bindKey(tr.part, v > 0, 'trigger photo-trigger', onPress, onPick)}
+            {...bindKey(tr.part, v > 0, selected === tr.part, 'trigger photo-trigger', onPress, onPick)}
             data-pull={v}
             style={{ transform: `translateY(${ty}px) scaleY(${sy})` }}
           >
             <image href={TOP_TRIGGER_IMGS[tr.part]} x={x} y={y} width={w} height={h} />
-            <path className="hit-shape trigger-glow" d={tr.d} style={{ opacity: v * 0.9 }} />
+            <path className="hit-shape" d={tr.d} />
+            {v > 0 && <path className="trigger-glow" d={tr.d} style={{ opacity: v * 0.9 }} />}
           </g>
         )
       })}
 
       {/* Exact L-notched R1/L1 bumpers and nested R4/L4 highlights */}
       {TOP_PHOTO.bumpers.map((b) => (
-        <path key={b.part} {...bindKey(b.part, isPressed(b.part, input, held), 'shoulder hit-shape', onPress, onPick)} d={b.d} />
+        <path key={b.part} {...bindKey(b.part, isPressed(b.part, input, held), selected === b.part, 'shoulder hit-shape', onPress, onPick)} d={b.d} />
       ))}
       {TOP_PHOTO.extras.map((e) => (
-        <path key={e.part} {...bindKey(e.part, isPressed(e.part, input, held), 'shoulder hit-shape', onPress, onPick)} d={e.d} />
+        <path key={e.part} {...bindKey(e.part, isPressed(e.part, input, held), selected === e.part, 'shoulder hit-shape', onPress, onPick)} d={e.d} />
       ))}
     </>
   )
 })
 
-const BackDrawing = memo(function BackDrawing({ input, held, onPress, onPick }: ViewProps) {
+const BackDrawing = memo(function BackDrawing({ input, held, selected, onPress, onPick }: ViewProps) {
   return (
     <>
       {/* Real user Back photo with dark recessed upper trigger sockets */}
@@ -412,27 +338,28 @@ const BackDrawing = memo(function BackDrawing({ input, held, onPress, onPick }: 
         return (
           <g
             key={tr.part}
-            {...bindKey(tr.part, v > 0, 'trigger photo-trigger', onPress, onPick)}
+            {...bindKey(tr.part, v > 0, selected === tr.part, 'trigger photo-trigger', onPress, onPick)}
             data-pull={v}
             style={{ transform: `translateY(${ty}px) scaleY(${sy})` }}
           >
             <image href={BACK_TRIGGER_IMGS[tr.part]} x={x} y={y} width={w} height={h} />
-            <path className="hit-shape trigger-glow" d={tr.d} style={{ opacity: v * 0.9 }} />
+            <path className="hit-shape" d={tr.d} />
+            {v > 0 && <path className="trigger-glow" d={tr.d} style={{ opacity: v * 0.9 }} />}
           </g>
         )
       })}
 
       {/* Rear bumper & extra shoulder (R4/L4) highlight overlays */}
       {BACK_PHOTO.bumpers.map((b) => (
-        <path key={b.part} {...bindKey(b.part, isPressed(b.part, input, held), 'shoulder hit-shape', onPress, onPick)} d={b.d} />
+        <path key={b.part} {...bindKey(b.part, isPressed(b.part, input, held), selected === b.part, 'shoulder hit-shape', onPress, onPick)} d={b.d} />
       ))}
       {BACK_PHOTO.extras.map((e) => (
-        <path key={e.part} {...bindKey(e.part, isPressed(e.part, input, held), 'shoulder hit-shape', onPress, onPick)} d={e.d} />
+        <path key={e.part} {...bindKey(e.part, isPressed(e.part, input, held), selected === e.part, 'shoulder hit-shape', onPress, onPick)} d={e.d} />
       ))}
 
       {/* Sculpted real-photo PR (left) & PL (right) back paddle highlight overlays */}
       {BACK_PHOTO.paddles.map((pd) => (
-        <g key={pd.part} {...bindKey(pd.part, isPressed(pd.part, input, held), 'paddle photo-paddle', onPress, onPick)}>
+        <g key={pd.part} {...bindKey(pd.part, isPressed(pd.part, input, held), selected === pd.part, 'paddle photo-paddle', onPress, onPick)}>
           <path className="paddle-aura" d={pd.d} />
           <path className="hit-shape paddle-hit" d={pd.d} />
         </g>
@@ -466,7 +393,7 @@ function Telemetry({ input, held }: { input: LiveInput; held: PadPart | null }) 
   )
 }
 
-export function Pad({ input = IDLE, held = null, onPress, onPick, leds = IDLE_LEDS, view = 'front' }: Partial<ViewProps> & {
+export function Pad({ input = IDLE, held = null, selected = null, onPress, onPick, leds = IDLE_LEDS, view = 'front' }: Partial<ViewProps> & {
   leds?: LedSource
   view?: PadView
 }) {
@@ -481,70 +408,42 @@ export function Pad({ input = IDLE, held = null, onPress, onPick, leds = IDLE_LE
     <div ref={box} className={`pad-views view-${view}`} translate="no">
       {showTop && (
         <div className="pad-box pad-top-box">
-          <div className="pad-card-3d">
-            <div className="pad-floor-shadow" aria-hidden="true" />
-            <DepthRim rimSrc={topRimImg} />
-            <svg className={cls} data-side="top" viewBox={`0 0 ${TOP_PHOTO.w} ${TOP_PHOTO.h}`} aria-hidden="true">
-              <TopDrawing input={input} held={held} onPress={onPress} onPick={onPick} />
-            </svg>
-            <SpecularGlare maskSrc={topBodyImg} />
-          </div>
+          <svg className={cls} data-side="top" viewBox={`0 0 ${TOP_PHOTO.w} ${TOP_PHOTO.h}`} aria-hidden="true">
+            <TopDrawing input={input} held={held} selected={selected} onPress={onPress} onPick={onPick} />
+          </svg>
         </div>
       )}
       {showFront && (
         <div className="pad-box pad-front-box">
-          <div className="pad-card-3d">
-            <div className="pad-floor-shadow" aria-hidden="true" />
-            <DepthRim rimSrc={frontRimImg} />
-            <svg className={cls} data-side="front" viewBox={`0 0 ${FRONT_PHOTO.w} ${FRONT_PHOTO.h}`} aria-hidden="true">
-              <FrontDrawing input={input} held={held} onPress={onPress} onPick={onPick} />
-            </svg>
-            <Rings />
-            <RaisedSticks input={input} held={held} />
-            <SpecularGlare maskSrc={frontBodyImg} />
-          </div>
+          <svg className={cls} data-side="front" viewBox={`0 0 ${FRONT_PHOTO.w} ${FRONT_PHOTO.h}`} aria-hidden="true">
+            <FrontDrawing input={input} held={held} selected={selected} onPress={onPress} onPick={onPick} />
+          </svg>
+          <Rings />
         </div>
       )}
       {showBack && (
         <div className="pad-box pad-back-box">
-          <div className="pad-card-3d">
-            <div className="pad-floor-shadow" aria-hidden="true" />
-            <DepthRim rimSrc={backRimImg} />
-            <svg className={cls} data-side="back" viewBox={`0 0 ${BACK_PHOTO.w} ${BACK_PHOTO.h}`} aria-hidden="true">
-              <BackDrawing input={input} held={held} onPress={onPress} onPick={onPick} />
-            </svg>
-            <SpecularGlare maskSrc={backBodyImg} />
-          </div>
+          <svg className={cls} data-side="back" viewBox={`0 0 ${BACK_PHOTO.w} ${BACK_PHOTO.h}`} aria-hidden="true">
+            <BackDrawing input={input} held={held} selected={selected} onPress={onPress} onPick={onPick} />
+          </svg>
         </div>
       )}
     </div>
   )
 }
 
-const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
-
-function applyTilt(el: HTMLElement, rx: number, ry: number, gx: number, gy: number, sx: number, sy: number) {
-  el.style.setProperty('--rx', `${rx.toFixed(2)}deg`)
-  el.style.setProperty('--ry', `${ry.toFixed(2)}deg`)
-  el.style.setProperty('--gx', `${gx.toFixed(1)}%`)
-  el.style.setProperty('--gy', `${gy.toFixed(1)}%`)
-  el.style.setProperty('--sx', `${sx.toFixed(1)}px`)
-  el.style.setProperty('--sy', `${sy.toFixed(1)}px`)
-}
-
-// Live controller stage: subscribes to InputDrain (max 1 render/frame) with Apple-style view switcher, hover tilt & drag micro-orbit
-export function LivePad({ source, demo = false, leds = IDLE_LEDS, onPick, sway }: {
+// Live controller stage: subscribes to InputDrain (max 1 render/frame) with static flat 2D real photos
+export function LivePad({ source, demo = false, leds = IDLE_LEDS, selected = null, onPick, sway }: {
   source: Pick<InputDrain, 'onInput'>
   demo?: boolean
   leds?: LedSource
+  selected?: Part | null
   onPick?: (part: Part) => void
   sway?: boolean
 }) {
   const [input, setInput] = useState(IDLE)
   const [held, setHeld] = useState<PadPart | null>(null)
   const [view, setView] = useState<PadView>(sway ? 'front' : 'all')
-  const stageRef = useRef<HTMLDivElement>(null)
-  const dragRef = useRef<{ active: boolean; x: number; y: number }>({ active: false, x: 0, y: 0 })
   const latestPick = useRef(onPick)
   useEffect(() => {
     latestPick.current = onPick
@@ -568,46 +467,6 @@ export function LivePad({ source, demo = false, leds = IDLE_LEDS, onPick, sway }
     }
   }, [source])
 
-  const resetTilt = () => {
-    const el = stageRef.current as HTMLDivElement
-    el.classList.remove('is-tilting', 'is-dragging')
-    applyTilt(el, 0, 0, 50, 28, 0, 0)
-  }
-
-  const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if ((e.target as Element).closest('.key, .pickable')) return
-    const el = stageRef.current as HTMLDivElement
-    dragRef.current = { active: true, x: e.clientX, y: e.clientY }
-    el.classList.add('is-tilting', 'is-dragging')
-    el.setPointerCapture?.(e.pointerId)
-  }
-
-  const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const el = stageRef.current as HTMLDivElement
-    el.classList.add('is-tilting')
-    if (dragRef.current.active) {
-      const dx = clamp((e.clientX - dragRef.current.x) / 140, -1, 1)
-      const dy = clamp((e.clientY - dragRef.current.y) / 140, -1, 1)
-      applyTilt(el, -dy * 20, dx * 20, 50 + dx * 36, 50 + dy * 36, -dx * 22, -dy * 18)
-      return
-    }
-    const r = el.getBoundingClientRect()
-    const nx = clamp((e.clientX - (r.left + r.width / 2)) / (r.width / 2), -1, 1)
-    const ny = clamp((e.clientY - (r.top + r.height / 2)) / (r.height / 2), -1, 1)
-    applyTilt(el, -ny * 12, nx * 12, 50 + nx * 32, 50 + ny * 32, -nx * 14, -ny * 12)
-  }
-
-  const onUp = () => {
-    if (!dragRef.current.active) return
-    dragRef.current.active = false
-    resetTilt()
-  }
-
-  const onLeave = () => {
-    if (dragRef.current.active) return
-    resetTilt()
-  }
-
   return (
     <div className={sway ? 'pad-stage is-hero' : 'pad-stage'}>
       <div className="stage-controls">
@@ -621,18 +480,11 @@ export function LivePad({ source, demo = false, leds = IDLE_LEDS, onPick, sway }
         </div>
       </div>
 
-      <div
-        ref={stageRef}
-        className="pad-viewport"
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-        onPointerLeave={onLeave}
-      >
+      <div className="pad-viewport">
         <Pad
           input={input}
           held={held}
+          selected={selected}
           onPress={demo ? setHeld : undefined}
           onPick={picker}
           leds={leds}
